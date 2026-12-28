@@ -923,3 +923,26 @@ textarea.mx-long{min-height:76px}
 .mx-panel-head-right{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
 .mx-off-hint{padding:16px;border:1px dashed #dbe3ee;border-radius:8px;background:#fafbfd;color:#7d8b9c;font-size:12.5px;line-height:1.7}
 @media(max-width:760px){.mx-panel-head-right{justify-content:flex-start}}
+/* 审核页 / 审批详情：左资料页签 + 右审批处理两栏，阶段条置顶 */
+.review-steps{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.review-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:14px;align-items:start}
+.review-layout .panel{margin:0}
+.review-side{position:sticky;top:76px}
+.review-materials .model-detail-tabs{padding:2px 4px 0}
+.review-materials .model-detail-content{padding:18px 6px 6px;min-height:130px}
+.review-materials .model-basic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.review-decision .field{margin-top:14px}
+.review-hint{display:block;margin:0 0 12px;line-height:1.6}
+.review-decision .quota-field{margin-top:4px}
+.review-decision .callout{margin-top:12px}
+.review-opinions{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.review-opinions h3{font-size:12px;margin:0 0 8px;color:#33445c}
+.review-opinions .callout{margin-bottom:8px}
+.review-opinions .empty{padding:18px}
+.flow-steps{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+@media(max-width:1080px){.review-layout{grid-template-columns:1fr}.review-side{position:static}}
+.review-trace-tip{margin:12px 0 0}
+
+/* 详情页整行字段 */
+.model-basic-grid>div.span-all,.detail-grid .detail.span-all{grid-column:1/-1}
+.model-basic-grid>div.span-all strong{white-space:normal;line-height:1.7}
