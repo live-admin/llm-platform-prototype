@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大模型管理平台 · 原型</title>
+<link rel="stylesheet" href="css/styles.css?v=45">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar"><a class="brand" href="#/dashboard"><span class="brand-mark">AI</span><span>大模型管理平台</span></a>
+    <div id="nav"></div>
+    <div class="sidebar-menu-control"><button id="tuningMenuToggle" class="menu-toggle" type="button">显示模型调优菜单</button></div>
+    <div class="sidebar-bottom"><span class="live-dot"></span> 单位数据隔离已启用 · 演示版 12-20 23:15</div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="breadcrumbs"><span>平台管理</span><b>/</b><strong id="breadcrumb">首页</strong></div><div class="top-actions"><span class="org-chip" id="orgChip">A厂商</span><select id="roleSelect" aria-label="切换演示角色"><option value="vendor-a">A厂商用户</option><option value="vendor-b">B厂商用户</option><option value="vendor-c">C厂商用户</option><option value="sys">系统管理员</option><option value="security">授权管理员</option><option value="audit">安全审计员</option></select><span class="avatar" id="avatar">张</span><span id="roleName">厂商普通用户</span></div></header>
+
+    <section id="app" class="page"></section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="modalRoot"></div>
+<script src="js/data.js?v=45"></script>
+<script src="js/app.js?v=45"></script>
+</body>
+</html>
