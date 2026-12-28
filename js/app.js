@@ -747,7 +747,7 @@ const deployView = (() => {
     return `<span class="dp-state" data-state="${esc(s)}">${statusBadge(s)}</span>`
   }
   function address(s){
-    return s.endpoint?`<div class="dp-address"><code>${esc(s.endpoint)}</code><button type="button" title="复制调用地址" aria-label="复制调用地址" data-dp-copy>${icon('copy')}</button></div>`:'—'
+    return s.endpoint?`<div class="dp-address"><code title="${esc(s.endpoint)}">${esc(s.endpoint)}</code><button type="button" title="复制调用地址" aria-label="复制调用地址" data-dp-copy>${icon('copy')}</button></div>`:'—'
   }
   // 列表和详情共用同一套启停判断。手动暂停不会改变模型的上架状态。
   function serviceControl(s){
@@ -762,14 +762,24 @@ const deployView = (() => {
     if(s.status==='启动失败')return {label:'重试'}
     return {}
   }
+  function listAddress(s){
+    const routes=accessRows(s.config||{})
+    if(s.status!=='运行中'||!routes.length)return address(s)
+    const urls=new Set(routes.flatMap(a=>[a.internalAddress,a.externalAddress]).filter(url=>url&&url!=='—'))
+    if(!urls.size&&!routes.some(a=>a.containerPath||a.containerAddress))return address(s)
+    const label=urls.size>1?`查看全部 ${urls.size} 个调用地址`:routes.length>1?`查看 ${routes.length} 种访问方式`:'查看地址详情'
+    return `${s.endpoint?address(s):''}<button class="link dp-all-addresses" type="button" data-di="call" aria-haspopup="dialog">${label}</button>`
+  }
   function row(s){
-    const {label}=serviceControl(s)
-    const action=(key,text)=>`<button type="button" class="link" data-action="${key}" data-id="${esc(s.id)}">${text}</button>`
+    const {label,reason}=serviceControl(s)
     const m=model(s.model),apps=db.apps.filter(a=>appView.linked(a).some(x=>x.id===s.id)).length
+    const control=label?`<button type="button" class="link" data-action="toggle-service" data-id="${esc(s.id)}">${label}</button>`:''
+    const config=canConfigurePreview(s,m)?`<a class="link" href="#/exp-config/${encodeURIComponent(m.id)}/deployments-v3/${encodeURIComponent(s.id)}">预览配置</a>`:''
+    const actions=control+previewLink(s,m,'deployments-v3')+config
     return tr([
-      `<div class="dp-svc"><span class="dp-symbol">${icon('cube')}</span><div><button type="button" class="dp-name" data-action="service-detail" data-id="${esc(s.id)}">${esc(s.name)}</button><small>${esc(m?.version||'—')}<i></i>${esc(s.owner)}<i></i>${esc(s.env||'—')}环境</small></div></div>`,
-      state(s.status),running(s),apps,address(s),
-      `<div class="dp-actions">${action('service-detail','详情')}${previewLink(s,m,'deployments-v3')}${label?action('toggle-service',label):''}</div>`
+      `<div class="dp-svc"><span class="dp-symbol">${icon('cube')}</span><div><button type="button" class="dp-name" title="查看服务详情" data-action="service-detail" data-id="${esc(s.id)}">${esc(s.name)}</button><small>${esc(m?.version||'—')}<i></i>${esc(s.owner)}<i></i>${esc(s.env||'—')}环境</small></div></div>`,
+      state(s.status),running(s),apps,listAddress(s),
+      actions?`<div class="dp-actions">${actions}</div>`:`<span class="muted" title="${esc(reason||'暂无可用操作')}">—</span>`
     ])
   }
   function list(mine,shared,tabs){
@@ -788,6 +798,8 @@ const deployView = (() => {
     const find=root.querySelector('input[type=search]'),tabs=[...root.querySelectorAll('[data-dp-tab]')]
     const rows=[...root.querySelectorAll('tbody tr')].map(el=>{
       const s=service(el.querySelector('.dp-name').dataset.id)
+      const call=el.querySelector('[data-di="call"]')
+      if(call)call.onclick=()=>showDetailPanel(s,call)
       return {el,s,search:[s.name,model(s.model)?.name,s.owner].join(' ').toLowerCase()}
     })
     let selected=currentRoute.id==='running'?1:0
@@ -1960,7 +1972,7 @@ const deployView = (() => {
       fold.className='dv-preview-fold df-fold'
       fold.innerHTML='<summary>自定义预览接口与参数</summary>'
       mount.before(fold)
-      fold.insertAdjacentHTML('beforebegin','<small class="field-help">默认使用模型问答预览，无需业务应用或 AppCode。</small>')
+      fold.insertAdjacentHTML('beforebegin','<small class="field-help">默认问答无需 AppCode。自定义接口仅用于本次新建的服务。</small>')
       fold.append(mount)
     }
     const nav=root.querySelector('.dp-index')
@@ -2402,6 +2414,7 @@ const deployView = (() => {
       title='调用地址'
       body=`<div class="di-calls">
         ${s.endpoint?`<div class="di-url"><span>服务路径</span>${address(s)}</div>`:''}
+        ${accessRows(c).length?'<p>请按调用方所在网络选择地址。容器内地址仅供核对端口和路径。</p>':''}
         ${accessBody(c)||'<div class="empty">尚未配置服务访问方式</div>'}</div>`
     }else if(di==='help'){
       title=trigger.getAttribute('aria-label')
@@ -2711,8 +2724,8 @@ const deployView = (() => {
     document.querySelector('#breadcrumb').textContent=({'deployments':'部署服务','deploy-new':'新建部署服务',service:'服务详情'})[page]
     if(page==='deployments')mountList(root)
     if(page==='deploy-new')decorateForm(root)
-    if(page==='service'){
-      decorateDetail(root)
+    if(page==='service')decorateDetail(root)
+    if(page==='service'||page==='deployments'){
       scope.signal.addEventListener('abort',()=>{
         if(document.querySelector('#modalRoot .di-calls,#modalRoot .di-edit,#modalRoot .dv-guide,#modalRoot #inferNameForm'))closeModal()
       },{once:true})
@@ -2727,7 +2740,7 @@ const deployView = (() => {
     original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">原版</span>')
     original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.modern?'active':''}" href="#/deployments-v3">${icon('layers')}<span class="nav-text">部署服务</span><span class="nav-text dp-tag">V3</span></a>`)
   }
-  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,information,capturePolicies,running,record,endpoints,metricsPanel,logsPanel,operationRows}
+  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,information,capturePolicies,running,record,endpoints,accessRows,metricsPanel,logsPanel,operationRows}
 })()
 
 function deploymentsPage(){
@@ -3239,6 +3252,143 @@ const appView=(()=>{
   const fmt=n=>n===''?'不限':n==null?'—':Number(n).toLocaleString('zh-CN')
   const until=a=>a.expires?.startsWith('2099-12-31')?'不限期':a.expires||'—'
   const url=id=>'#/app-v3/'+encodeURIComponent(id)
+  // 智能体目录中的应用编号是唯一关联依据，兼容原有已生效的单项关联。
+  const agentsFor=a=>(db.agentApps||[]).filter(agent=>agent.modelAccess?.includes(a.id))
+  const agentLabel=agent=>agent.name+' · '+agent.id
+  function agentAddresses(s){
+    const routes=deployView.accessRows(s.config||{})
+    // 优先提供集群外地址。新建服务可能只有网关路径，不能用容器监听地址替代。
+    const usable=value=>{
+      if(!value||/\s/.test(value))return false
+      if(/^\/(?![\/\\])/.test(value))return true
+      try{
+        const u=new URL(value)
+        return ['https:','http:','wss:','ws:'].includes(u.protocol)&&!u.username&&!u.password&&
+          !/^(127\.|localhost$|0\.0\.0\.0$|\[::1\]$)/i.test(u.hostname)
+      }catch{return false}
+    }
+    const urls=routes.map(r=>r.externalAddress).filter(usable)
+    if(!urls.length&&usable(s.endpoint))urls.push(s.endpoint)
+    return [...new Set(urls)]
+  }
+  // 推送和拉取共用当前授权。模拟接收端只保留引用，不复制 AppCode。
+  function agentAccess(agentId,appId){
+    const a=appById(appId)
+    if(!a||!agentsFor(a).some(agent=>agent.id===agentId))return {reason:'智能体未关联此应用'}
+    if(expired(a))return {reason:'应用已过期'}
+    if(status(a)==='已停用')return {reason:'应用已停用'}
+    if(!a.appCode)return {reason:'未生成 AppCode'}
+    const services=linked(a)
+    if(!services.length&&a.serviceScope!=='all')return {reason:'未关联服务'}
+    const active=services.filter(s=>s.status==='运行中')
+    if(!active.length)return {reason:'暂无运行中的服务'}
+    const entries=active.map(s=>({id:s.id,name:s.name,addresses:agentAddresses(s)}))
+    const usable=entries.filter(item=>item.addresses.length)
+    return {entries,reason:usable.length?'':'暂无可用调用地址',appCode:usable.length?a.appCode:null}
+  }
+  function agentReceipt(a,agents,locked){
+    const manage=locked?'':'<button type="button" class="link" data-av="agents" aria-haspopup="dialog">关联智能体</button>'
+    const names=agents.map(agent=>`<span title="${esc(agent.id)}">${esc(agent.name)}</span>`).join('')
+    return `<div class="av-receipt">
+      <div><b>已关联 ${agents.length} 个智能体</b>${names||'<span>可在应用创建后按需关联多个智能体。</span>'}</div>
+      ${manage}
+      ${agents.length?`<details><summary>查看可共享的配置</summary>
+        <label>模拟拉取　<select class="select" data-av-recipient>${agents.map(agent=>`<option value="${esc(agent.id)}">${esc(agentLabel(agent))}</option>`).join('')}</select></label>
+        <div data-av-access aria-live="polite"></div></details>`:''}
+    </div>`
+  }
+  function showAgentAccess(root,a){
+    const select=root.querySelector('[data-av-recipient]')
+    if(!select)return
+    const output=root.querySelector('[data-av-access]')
+    const resolve=()=>{
+      const access=agentAccess(select.value,a.id)
+      const rows=(access.entries||[]).map(item=>tr([
+        `<strong>${esc(item.name)}</strong><small class="av-created">${esc(item.id)}</small>`,
+        item.addresses.map(v=>`<code>${esc(v)}</code>`).join('')||'暂无可用调用地址'
+      ]))
+      const summary=access.reason||'AppCode　'+esc(maskAppCode(access.appCode))+' · 仅含已授权且运行中的服务'
+      output.innerHTML=`<p>${summary}（本地模拟）</p>`+(rows.length?table(['推理服务','调用地址或网关路径'],rows):'')
+    }
+    select.onchange=resolve
+    select.closest('details').ontoggle=e=>{if(e.target.open)resolve()}
+  }
+  function manageAgents(a,b){
+    const directory=db.agentApps||[]
+    const previous=new Set(agentsFor(a).map(agent=>agent.id))
+    const names=new Map(directory.map(agent=>[agent.id,agent.name]))
+    const scope=a.serviceScope==='all'?'全部服务，含后续运行的服务':`指定服务，共 ${linked(a).length} 个`
+    const content=`<div class="av-agents">
+      <b>${esc(a.name)}</b><small class="av-created">授权范围 · ${scope}</small>
+      <p>可多选。已关联的智能体可获取该应用的 AppCode 和授权服务地址。取消勾选后保存即可解除关联。</p>
+      <div class="av-search"><div class="wb-find">${icon('search')}<input type="search" placeholder="搜索智能体名称、编号或场景" aria-label="搜索智能体"></div><small aria-live="polite"></small></div>
+      <div class="av-options">${directory.map(agent=>`<label>
+        <input type="checkbox" name="agents" value="${esc(agent.id)}" ${previous.has(agent.id)?'checked':''}>
+        <span>${esc(agent.name)}<small>${esc([agent.id,agent.scene].filter(Boolean).join(' · '))}</small></span>
+        ${previous.has(agent.id)?'<small>已关联</small>':''}</label>`).join('')}
+        <div class="empty" hidden>${directory.length?'没有匹配的智能体':'智能体目录为空'}</div>
+      </div>
+      <small class="av-created" data-av-delta aria-live="polite"></small>
+      <small role="alert" hidden></small></div>`
+    const modal=dialog(b,'关联智能体',content,'保存关联',()=>{
+      if(!canChange(a))return
+      const error=message=>{
+        const alert=modal.querySelector('[role=alert]')
+        alert.hidden=false
+        alert.textContent=message
+      }
+      const current=db.agentApps||[]
+      if(current.length!==names.size||current.some(agent=>names.get(agent.id)!==agent.name||
+          !!agent.modelAccess?.includes(a.id)!==previous.has(agent.id))){
+        return error('智能体目录或关联关系已变化，请关闭后重新打开。')
+      }
+      const {added,removed}=changes()
+      if(!added.size&&!removed.size)return
+      const before=db.agentApps,logs=db.logs.slice()
+      db.agentApps=current.map(agent=>{
+        if(added.has(agent.id))return {...agent,modelAccess:[...(agent.modelAccess||[]),a.id]}
+        if(removed.has(agent.id))return {...agent,modelAccess:agent.modelAccess.filter(id=>id!==a.id)}
+        return agent
+      })
+      if(added.size)addLog('关联智能体',a.id+' · '+[...added].join('、'))
+      if(removed.size)addLog('解除智能体关联',a.id+' · '+[...removed].join('、'))
+      try{saveDB()}catch{
+        db.agentApps=before
+        db.logs=logs
+        return error('关联未保存，请检查浏览器存储后重试。')
+      }
+      closeModal()
+      render()
+      toast('智能体关联已更新')
+    })
+    const search=modal.querySelector('input[type=search]')
+    const inputs=[...modal.querySelectorAll('[name=agents]')]
+    function changes(){
+      const selected=new Set(inputs.filter(el=>el.checked).map(el=>el.value))
+      const added=new Set([...selected].filter(id=>!previous.has(id)))
+      const removed=new Set([...previous].filter(id=>!selected.has(id)))
+      return {selected,added,removed}
+    }
+    function update(){
+      const query=search.value.trim().toLowerCase()
+      const {selected,added,removed}=changes()
+      for(const input of inputs){
+        const row=input.closest('label')
+        row.hidden=!row.querySelector('span').textContent.toLowerCase().includes(query)
+        const tag=row.querySelector(':scope > small')
+        if(tag)tag.textContent=input.checked?'已关联':'将解除'
+      }
+      modal.querySelector('.empty').hidden=inputs.some(el=>!el.closest('label').hidden)
+      modal.querySelector('.av-search small').textContent='已选 '+selected.size+' 个'
+      modal.querySelector('[data-av-delta]').textContent=added.size||removed.size?
+        [added.size&&'新增 '+added.size+' 个',removed.size&&'解除 '+removed.size+' 个'].filter(Boolean).join(' · '):
+        '仅维护关联关系，不改变原有服务授权。'
+      modal.querySelector('[data-av-confirm]').disabled=!added.size&&!removed.size
+    }
+    search.oninput=update
+    modal.querySelector('.av-options').onchange=update
+    update()
+  }
   const operations=(a,row=false)=>{
     const req=pending(a.id)
     const button=(key,text,kind='',extra='')=>`<button type="button" class="${row?'link':'btn'} ${kind}" data-av="${key}" data-id="${esc(a.id)}" ${extra}>${text}</button>`
@@ -3246,7 +3396,7 @@ const appView=(()=>{
     if(req)return detail+button('request','查看申请')
     const disabled=a.status==='已停用'
     const toggle=expired(a)?(row?button('edit','续期'):''):button('toggle',disabled?'启用':'禁用')
-    return row?detail+toggle+button('delete','删除','av-danger'):button('delete','删除','av-danger')+toggle+button('edit','编辑应用','primary')
+    return row?button('agents','关联智能体','','aria-haspopup="dialog"')+toggle+button('delete','删除','av-danger'):button('delete','删除','av-danger')+toggle+button('edit','编辑应用','primary')
   }
   function addMenu(){
     const original=document.querySelector('#nav a[href="#/apps"]')
@@ -3262,10 +3412,10 @@ const appView=(()=>{
   const helpButton=title=>`<button class="link dv-help" type="button" data-av="help" data-topic="${title}" aria-label="${title}配置说明">${icon('info')}配置说明</button>`
   function guide(){
     const steps=[
-      ['apps','创建应用','手动创建或绑定智能体应用'],
+      ['apps','创建应用','填写应用名称和用途'],
       ['layers','关联服务','选择服务并设置访问限制'],
       ['verify','授权审批','复核通过后生成 AppCode'],
-      ['terminal','调用与统计','凭 AppCode 调用并查看用量']
+      ['terminal','按需关联智能体','可关联多个智能体，共享调用配置']
     ]
     return `<details class="panel dp-guide" ${folded?'':'open'}>
       <summary>应用接入流程<span class="dp-flex"></span>${icon('down')}</summary>
@@ -3320,7 +3470,7 @@ const appView=(()=>{
       const note=newEntry?'<small>待生效</small>':r?`<small>${esc(r.payload.toggleApp.action)}待授权复核</small>`:expired(a)?'<small>已过期</small>':
         status(a)==='已接入'&&!services.some(s=>s.status==='运行中')?'<small>暂无运行服务</small>':''
       return tr([
-        `<div class="dp-svc"><span class="dp-symbol">${icon('apps')}</span><div>${name}<small>${esc(a.createdBy||'—')}<i></i>${esc(a.source||'手动创建')}</small></div></div>`,
+        `<div class="dp-svc"><span class="dp-symbol">${icon('apps')}</span><div>${name}<small>${esc(a.createdBy||'—')}${newEntry?'':`<i></i>智能体 ${agentsFor(a).length} 个`}</small></div></div>`,
         newEntry?'—':code(a),state(newEntry?'授权审批中':status(a))+note,
         `<span title="${esc(services.map(s=>s.name).join('、'))}">${label(a)}${a.serviceScope==='all'?'':' · '+services.length}</span>`,
         esc(a.rateMode),date(until(a)),newEntry?'—':date(a.created),`<div class="dp-actions">${newEntry?request:operations(a,true)}</div>`
@@ -3390,7 +3540,6 @@ const appView=(()=>{
     return day?day+' 23:59:59':''
   }
   function createPage(app=null){
-    const bound=app&&(app.agentAppId||app.source==='智能体平台')
     const fixedChoice=(key,value,text)=>`<span class="av-locked">${esc(text)}<input type="hidden" name="${key}" value="${esc(value)}"></span>`
     const required='<em aria-hidden="true">*</em>'
     const section=(ico,title,body)=>`<section class="panel dp-section">
@@ -3403,17 +3552,11 @@ const appView=(()=>{
       <label for="av-${name}">${text}</label>
       <div class="dv-unit"><input id="av-${name}" name="${name}" class="input" inputmode="numeric" value="${esc(app?(app[name]??(name==='dailyCalls'?app.quota:'')??''):amount)}" placeholder="不限" aria-describedby="avIssue-${name}"><span>${unit}</span></div>${issue(name)}</div>`
     const basic=section('apps','应用基本信息',`
-      <div class="av-create-row"><span>应用来源 ${required}</span>
-        ${app?fixedChoice('appSource',bound?'agent':'manual',bound?'绑定智能体平台应用':'手动创建'):options('appSource','应用来源',[['manual','手动创建'],['agent','绑定智能体平台应用']])}</div>
-      <div class="av-create-row" data-av-manual><label for="avName">应用名称 ${required}</label>
+      <div class="av-create-row"><label for="avName">应用名称 ${required}</label>
         <div class="field"><input class="input" id="avName" name="name" required maxlength="30" autocomplete="off" placeholder="如 智能问答助手" value="${esc(app?.name||'')}" aria-describedby="avIssue-name avNameRule">
         ${issue('name')}<small class="field-help av-focus-note" id="avNameRule">最多 30 个字符，支持中英文、数字、下划线、中划线和空格。</small></div></div>
-      <div class="av-create-row" data-av-agent hidden><label for="avAgent">智能体平台应用 ${required}</label>
-        <div class="field"><select class="select" id="avAgent" name="agentAppId" disabled required aria-describedby="avIssue-agentAppId">
-        <option value="">请选择智能体平台应用</option>${(bound?[{id:app.agentAppId||'',name:app.agentAppName||app.name}]:db.agentApps||[]).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.scene?' · '+esc(a.scene):''}</option>`).join('')}</select>
-        ${issue('agentAppId')}<small class="field-help" data-av-source-tip></small></div></div>
       <div class="av-create-row"><label for="avPurpose">应用描述</label>
-        <div class="av-purpose"><textarea class="textarea" id="avPurpose" name="purpose" maxlength="200" rows="2" placeholder="选填，简要说明应用用途"></textarea><small data-av-count>0/200</small></div></div>`)
+        <div class="av-purpose"><textarea class="textarea" id="avPurpose" name="purpose" maxlength="200" rows="2" placeholder="选填，简要说明应用用途">${esc(app?.purpose||'')}</textarea><small data-av-count>0/200</small></div></div>`)
     const limits=section('sliders','关联服务与限流',`
       ${app?servicePicker(app.serviceScope||'selected',app.services||[]):servicePicker()}
       <div class="av-create-row"><span>限流策略 ${required}</span>
@@ -3451,10 +3594,8 @@ const appView=(()=>{
     const find=selector=>form.querySelector(selector)
     const touched=new Set()
     const locate=find('.dv-locate')
-    const manual=find('[data-av-manual]'),bound=find('[data-av-agent]')
-    let manualDescription=app?.purpose||'',submitted=false,first=null
+    let submitted=false,first=null
     if(app){
-      e.agentAppId.value=app.agentAppId||''
       if(app.expires&&!app.expires.startsWith('2099-12-31')){
         e.expiresMode.value='custom'
         e.expiresAt.value=app.expires.slice(0,10)
@@ -3462,18 +3603,6 @@ const appView=(()=>{
       }else e.expiresFixed.value='不限期'
     }
     pickers(root,form,signal).scan(form)
-    function source(){
-      const agent=e.appSource.value==='agent'
-      if(agent&&!app&&!manual.hidden)manualDescription=e.purpose.value
-      const selected=agent&&(db.agentApps||[]).find(a=>a.id===e.agentAppId.value)
-      e.name.disabled=manual.hidden=agent
-      bound.hidden=!agent
-      e.agentAppId.disabled=!agent||!!app
-      e.purpose.readOnly=agent&&!app
-      e.purpose.value=agent&&!app?selected?.desc||'':manualDescription
-      e.purpose.placeholder=agent&&!app?'跟随所选应用自动带入':'选填，简要说明应用用途'
-      find('[data-av-source-tip]').textContent=app?'':selected?'应用名称将使用「'+selected.name+'」':db.agentApps?.length?'应用名称和描述由智能体平台提供。':'暂无可绑定的应用，请切换为手动创建。'
-    }
     function policy(){
       const split=e.rateType.value==='service'
       find('[data-av-policy]').textContent=(split?'每个服务单独使用以下日额度。':'所有关联服务共享以下日额度。')+(app?'':'创建后不可切换策略。')
@@ -3504,9 +3633,7 @@ const appView=(()=>{
         else target.removeAttribute('aria-invalid')
         if(message)checks.push({target,title})
       }
-      const agent=(db.agentApps||[]).find(a=>a.id===data.get('agentAppId'))
-      check('name','应用名称',!e.name.disabled&&nameError(e.name.value,app?.id))
-      check('agentAppId','智能体平台应用',!e.agentAppId.disabled&&(agent?nameError(agent.name,app?.id):'请选择智能体平台应用'))
+      check('name','应用名称',nameError(e.name.value,app?.id))
       check('services','指定服务',data.get('serviceScope')==='selected'&&!data.getAll('services').length&&!keepsUnlinked(app)&&'请至少选择一个运行中的服务')
       for(const key of ['maxConcurrent','dailyCalls','dailyTokens']){
         check(key,e[key].labels[0].textContent,quotaError(e[key].value))
@@ -3528,10 +3655,8 @@ const appView=(()=>{
       target.scrollIntoView({block:'center'})
     }
     form.addEventListener('change',({target})=>{
-      if(['appSource','agentAppId'].includes(target.name))source()
       if(target.name==='rateType')policy()
       if(['expiresMode','expiresAt','expiresFixed'].includes(target.name))expiry()
-      if(target.name==='agentAppId')touched.add(target.name)
       validate()
     })
     form.addEventListener('input',event=>{if(event.target.name==='expiresAt')expiry();validate()})
@@ -3548,13 +3673,10 @@ const appView=(()=>{
       submitted=true
       if(!validate()){focusIssue();return}
       const data=new FormData(form)
-      const agent=(db.agentApps||[]).find(a=>a.id===data.get('agentAppId'))
-      if(app?.agentAppId)data.set('agentAppId',app.agentAppId)
-      data.set('name',app?.agentAppId?app.name:agent?agent.name:e.name.value.trim())
+      data.set('name',e.name.value.trim())
       data.set('ipAllowlist',e.ipAllowlist.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join('\n'))
       submitApplication(data,app)
     }
-    source()
     policy()
     expiry()
     validate()
@@ -3635,7 +3757,7 @@ const appView=(()=>{
     const mode=data.get('serviceScope'),ids=data.getAll('services')
     const problem=selectionError(mode,ids,app)
     if(problem)return toast(problem)
-    const name=data.get('name'),agentId=data.get('agentAppId')||''
+    const name=data.get('name')
     const amount=key=>data.get(key).trim()===''?'':Number(data.get(key))
     const changes={name,purpose:data.get('purpose').trim(),ipAllowlist:data.get('ipAllowlist'),expires:expiryFor(data),
       maxConcurrent:amount('maxConcurrent'),dailyCalls:amount('dailyCalls'),quota:amount('dailyCalls'),dailyTokens:amount('dailyTokens')}
@@ -3649,7 +3771,6 @@ const appView=(()=>{
       return
     }
     const newApp={...changes,id:'APP-'+Date.now(),owner:'平台',createdBy:roles.sys,
-      source:agentId?'智能体平台':'手动创建',agentAppId:agentId,agentAppName:agentId?name:'',
       serviceScope:mode,services:mode==='all'?onlineServices().map(s=>s.id):ids,
       rateMode:data.get('rateType')==='service'?'限流服务':'限流应用',appCode:''}
     enqueue({newApp},'新建应用「'+name+'」 · '+(mode==='all'?'全部服务':'指定 '+ids.length+' 个服务'))
@@ -3664,11 +3785,10 @@ const appView=(()=>{
     const req=pending(a.id),services=linked(a)
     const byService=a.rateMode==='限流服务'
     const info=[
-      ['AppCode',code(a)],['应用来源',esc(a.source||'手动创建')],['创建人',esc(a.createdBy)],
+      ['AppCode',code(a)],['创建人',esc(a.createdBy)],
       ['过期时间',esc(until(a))],['创建时间',esc(a.created)],['更新时间',esc(a.updated||a.created)],
       ['IP 限制',ipText(a)],['应用描述',`<span class="av-lines">${esc(a.purpose)}</span>`]
     ]
-    if(a.agentAppId)info.push(['绑定智能体应用',esc(a.agentAppName)])
     const reason=req?'正在复核「'+req.payload.toggleApp.action+'」，通过后生效。':
       expired(a)?'已过期，请编辑应用并延长有效期。':a.status==='已停用'?'应用已停用，启用申请通过后才能恢复调用。':
       !services.length&&a.serviceScope==='all'?'当前没有运行中的服务，服务运行后将自动关联。':
@@ -3707,7 +3827,7 @@ const appView=(()=>{
       const avg=items.length&&items.every(r=>Number.isFinite(r.ms)&&r.ms>=0)?Math.round(items.reduce((n,r)=>n+r.ms,0)/items.length)+' ms':'—'
       return tr([period,usage(items,'calls'),usage(items,'tokens'),items.length?(rate/items.length*100).toFixed(1)+'%':'—',avg])
     })
-    return title+block('apps','应用基本信息',facts(info),helpButton('调用凭证'))+
+    return title+block('apps','应用基本信息',facts(info)+agentReceipt(a,agentsFor(a),req),helpButton('调用凭证'))+
       block('sliders','关联服务与限流',limits+relations,req?'':`<button class="btn" data-av="manage">管理关联服务</button>`)+
       block('usage','调用统计',table(['时间','调用次数','消耗 Token','成功率','平均响应时间'],weekly.length?stats:[],'近 7 日暂无符合统计条件的调用。')+note,(weekly.some(r=>r.simulated)?'<span class="us-stamp">含模拟调用</span>':'')+`<a class="link" href="${esc(usageView.href({app:a.id,period:'今日'}))}">查看调用明细</a>`+helpButton('调用统计'))
   }
@@ -3715,7 +3835,6 @@ const appView=(()=>{
 
   const guidance={
     应用基本信息:[
-      ['选哪种来源？','新业务系统选「手动创建」。已有智能体应用可直接绑定，名称和描述会自动带入。创建后不能切换来源。'],
       ['名称有什么要求？','1～30 个字符，可用中英文、数字、空格、下划线和中划线。已创建或正在复核的名称不能重复。'],
       ['什么时候能调用？','提交后由授权管理员复核。通过后，在应用详情查看 AppCode。']
     ],
@@ -3729,7 +3848,7 @@ const appView=(()=>{
       ['如何限定调用来源？','每行填一个 IP 地址或网段，例如 192.168.1.10 或 192.168.1.0/24。留空表示不限来源。']
     ],
     调用凭证:[
-      ['如何调用？','复核通过后，点击眼睛图标查看并复制 AppCode。点击下方服务名称，在服务详情查看调用地址。请妥善保管凭证。'],
+      ['如何调用？','应用创建后可关联多个智能体，按关联关系推送或拉取授权服务地址和 AppCode。也可点击眼睛图标查看并复制 AppCode，从服务详情获取调用地址。'],
       ['为什么无法调用？','检查应用是否启用且未过期、调用来源是否允许、目标服务是否已关联并正在运行，以及额度是否用完。']
     ],
     调用统计:[
@@ -3762,7 +3881,7 @@ const appView=(()=>{
     const a=r.payload.newApp||appById(r.payload.toggleApp.id)
     if(!a)return '<p>该应用已不存在。</p>'
     const fields=[['应用名称',esc(a.name)],['申请事项',esc(r.payload.toggleApp?.action||'新建应用')],['提交时间',esc(r.created)],
-      ['来源',esc(a.source||'手动创建')],['提交人',esc(r.requester)],['过期时间',esc(until(a))],
+      ['提交人',esc(r.requester)],['过期时间',esc(until(a))],
       ['关联服务',a.serviceScope==='all'?'全部服务（含后续）':esc(linked(a).map(s=>s.name).join('、')||'暂无关联服务')],
       ['IP 限制',ipText(a)],['限流策略',esc(a.rateMode)],['峰值并发',fmt(a.maxConcurrent)],['每日调用次数',fmt(a.dailyCalls)],['每日 Token',fmt(a.dailyTokens)],['应用描述',esc(a.purpose)]]
     return facts(fields)
@@ -3790,14 +3909,17 @@ const appView=(()=>{
         if(error)return issue(error)
         const t=now(),services=newApp.serviceScope==='all'?onlineServices().map(s=>s.id):[...newApp.services]
         // 仅在复核通过时给应用分配演示凭证，不写入申请快照和审计记录。
-        db.apps.unshift({...newApp,services,created:t,updated:t,status:'已接入',
-          associatedAt:Object.fromEntries(services.map(id=>[id,t])),key:'—',appCode:'demo'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')})
+        const approved={...newApp,services,created:t,updated:t,status:'已接入',
+          associatedAt:Object.fromEntries(services.map(id=>[id,t])),key:'—',appCode:'demo'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')}
+        db.apps.unshift(approved)
       }else if(approving){
         const a=appById(toggleApp.id)
         if(!a)return issue('应用已不存在。')
         if(toggleApp.action==='启用'&&expired(a))return issue('应用已过期，请驳回后先延长有效期。')
-        if(toggleApp.action==='删除')db.apps=db.apps.filter(item=>item.id!==a.id)
-        else{
+        if(toggleApp.action==='删除'){
+          for(const agent of agentsFor(a))agent.modelAccess=agent.modelAccess.filter(id=>id!==a.id)
+          db.apps=db.apps.filter(item=>item.id!==a.id)
+        }else{
           a.updated=now()
           a.status=toggleApp.action==='禁用'?'已停用':accessState(a)
         }
@@ -3882,6 +4004,7 @@ const appView=(()=>{
       mountCreate(root,signal,app)
     }
     if(currentRoute.page==='apps')mountList(root,signal)
+    if(app&&!form)showAgentAccess(root,app)
     signal.addEventListener('abort',()=>{if(document.querySelector('#modalRoot .av-dialog'))closeModal()},{once:true})
     root.addEventListener('click',async e=>{
       const b=e.target.closest('[data-av]')
@@ -3920,6 +4043,7 @@ const appView=(()=>{
         return
       }
       if(!canChange(a))return
+      if(av==='agents')return manageAgents(a,b)
       if(av==='edit')return go('app-edit-v3/'+encodeURIComponent(a.id))
       if(av==='toggle'||av==='delete')return requestChange(a,b)
       if(av==='manage'||av==='unlink')manage(a,b)
@@ -3927,11 +4051,15 @@ const appView=(()=>{
   }
   function sync(saved){
     if(!Array.isArray(saved.apps)||!Array.isArray(saved.adminRequests))return
-    const change=['apps','adminRequests'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(db[k]))
-    if(!change)return
+    const change=['apps','adminRequests','agentApps'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(db[k]))
+    if(!change){
+      if(document.querySelector('.av-receipt')&&!document.querySelector('#modalRoot .modal'))render()
+      return
+    }
     const prior=new Map(db.apps.map(a=>[a.id,a]))
     db.apps=saved.apps.map(a=>JSON.stringify(prior.get(a.id))===JSON.stringify(a)?prior.get(a.id):a)
     db.adminRequests=saved.adminRequests
+    if(Array.isArray(saved.agentApps))db.agentApps=saved.agentApps
     if(Array.isArray(saved.logs))db.logs=saved.logs
     if(document.querySelector('#modalRoot .modal,#avCreate'))return
     if(currentRoute.accessV3||currentRoute.page==='approvals')render()
@@ -4901,10 +5029,9 @@ function submitForm(form,submitter){const data=new FormData(form);if(form.id==='
     deployView.record(svc,'新建部署服务')
   }
   const deployedModel=model(svc.model),firstDeploy=!!deployedModel&&deployedModel.status==='待部署';
-  const expPayload=JSON.parse(JSON.stringify(exp));expPayload.submittedAt=new Date().toLocaleString('zh-CN',{hour12:false});
   const expModel=deployedModel||picked
   const previous=currentRoute.modern?{model:clone(expModel),logs:db.logs.slice()}:null
-  expModel.config=expModel.config||{};expModel.config.previewExp=expPayload;
+  storePreview(currentRoute.modern?svc:expModel,exp,currentRoute.modern)
   db.deployments.unshift(svc);
   if(deployedModel){
     if(firstDeploy&&currentRoute.modern){
@@ -4920,7 +5047,9 @@ function submitForm(form,submitter){const data=new FormData(form);if(form.id==='
     }
     deployedModel.updated=new Date().toISOString().slice(0,10);
   }
-  addLog(exp.enabled?'保存模型预览配置':currentRoute.modern?'使用默认问答预览':'关闭模型预览配置',expModel.name+' '+expModel.version+(exp.enabled?' · '+exp.expType+' / '+exp.subType:''));addLog('新建部署服务',svc.name)
+  const previewTarget=currentRoute.modern?svc.name+' · '+svc.id:expModel.name+' '+expModel.version
+  addLog(exp.enabled?'保存模型预览配置':currentRoute.modern?'使用默认问答预览':'关闭模型预览配置',previewTarget+(exp.enabled?' · '+exp.expType+' / '+exp.subType:''))
+  addLog('新建部署服务',svc.name)
   try{saveDB()}catch(error){
     if(!previous)throw error
     db.deployments.shift()
@@ -6072,24 +6201,56 @@ const EXP_SUBTYPES={
 const expDrafts={};
 function expSubsOf(type){return (EXP_TYPES.find(x=>x.type===type)||EXP_TYPES[0]).subs}
 function expParamsFor(sub){return (EXP_SUBTYPES[sub]?.params||[]).map(p=>({on:true,...p}))}
-function expStored(m){return (m&&m.config&&m.config.previewExp)||null}
-function expConfigSaved(m){const s=expStored(m);return s&&s.enabled!==false?s:null}
-function expDefaults(m,expType,subType){
+// V3 以部署服务为配置边界。原版的模型配置缺少服务编号，不能作为任一服务的凭据来源。
+function expStored(target){return target?.config?.previewExp||null}
+function expConfigSaved(target){const saved=expStored(target);return saved?.enabled===false?null:saved}
+function storePreview(target,draft,serviceScoped){
+ const payload=serviceScoped&&!draft.enabled?{enabled:false}:clone(draft)
+ payload.submittedAt=new Date().toLocaleString('zh-CN',{hour12:false})
+ target.config??={}
+ target.config.previewExp=payload
+}
+function expDefaults(m,expType,subType,serviceScoped=false){
  const type=expType||'文本模型',subs=expSubsOf(type),sub=(subType&&subs.includes(subType))?subType:subs[0];
  const info=EXP_SUBTYPES[sub]||{};
- return {enabled:true,expType:type,subType:sub,apiType:info.api==='WebSocket'?'WebSocket':'POST',streamMode:'叠加式',url:opPreviewUrl(m),appCode:'e9k2c8a1f3d7',thinkShow:true,thinkTag:'<think></think>',modelName:info.modelDefault||opTag(m).slice(0,20),params:expParamsFor(sub)};
+ return {enabled:true,expType:type,subType:sub,apiType:info.api==='WebSocket'?'WebSocket':'POST',streamMode:'叠加式',url:serviceScoped?'':opPreviewUrl(m),appCode:serviceScoped?'':'e9k2c8a1f3d7',thinkShow:true,thinkTag:'<think></think>',modelName:info.modelDefault||opTag(m).slice(0,20),params:expParamsFor(sub)};
+}
+function listPreviewConfig(){
+ return currentRoute.page==='exp-config'&&['deployments-v3','service-v3'].includes(location.hash.split('/')[3])
+}
+function canConfigurePreview(s,m){
+ return role==='vendor'&&s?.owner===db.unit&&m?.owner===db.unit&&s.model===m.id&&can('exp-config')&&
+   m.status==='已上架'&&(s.status==='运行中'||(s.status==='已暂停'&&!serviceStartRestriction(s)))
+}
+function configService(m){
+ const sid=previewServiceId(),s=sid&&service(decodeURIComponent(sid))
+ return canConfigurePreview(s,m)?s:null
+}
+function previewUrls(s){
+ if(!s)return []
+ const urls=deployView.accessRows(s.config||{}).flatMap(a=>[a.externalAddress,a.internalAddress])
+ return [...new Set([...urls,s.endpoint].filter(url=>/^(https?|wss?):\/\//i.test(url)))]
 }
 function expDraftFor(m){
- // 原版和 V3 的未提交设置各自保留，切换入口不继承另一张表单的开关。
- const key=currentRoute.modern?'v3:'+m.id:m.id
- if(expDrafts[key])return expDrafts[key];
- const saved=expStored(m);
+ const fromList=listPreviewConfig(),creating=currentRoute.modern&&currentRoute.page==='deploy-new'
+ const serviceScoped=fromList||creating
+ const key=serviceScoped?JSON.stringify([db.unit,location.hash,m.id]):m.id
+ if(expDrafts[key])return expDrafts[key]
+ // 新建页仅在本次填写中保留草稿。重新部署同一版本时，地址和凭据必须重新确定。
+ if(serviceScoped)window.addEventListener('hashchange',()=>delete expDrafts[key],{once:true})
+ const svc=fromList?configService(m):null
+ const saved=serviceScoped?expConfigSaved(svc):expStored(m)
+ const draft=expDefaults(m,saved?.expType,saved?.subType,serviceScoped)
  if(saved){
-  const merged={...expDefaults(m,saved.expType,saved.subType),...saved};
-  merged.params=expParamsFor(merged.subType).map(p=>{const s=(saved.params||[]).find(x=>x.name===p.name);return s?{...p,...s}:p});
-  expDrafts[key]=merged;
- }else expDrafts[key]={...expDefaults(m),enabled:!currentRoute.modern};
- return expDrafts[key];
+  const params=draft.params.map(p=>({...p,...saved.params?.find(x=>x.name===p.name)}))
+  Object.assign(draft,saved,{params})
+ }else if(serviceScoped){
+  draft.enabled=false
+  const urls=previewUrls(svc)
+  if(urls.length===1)draft.url=urls[0]
+ }
+ expDrafts[key]=draft
+ return draft
 }
 function expResetForSub(m,type,sub){
  const st=expDraftFor(m),info=EXP_SUBTYPES[sub]||{};
@@ -6109,8 +6270,10 @@ function expFormHtml(m,editable,opts){
  const apiHead=info.apiToggle?`<span class="mx-api-label">接口类型</span>${info.apiToggle.map(x=>`<label class="mx-radio sm"><input type="radio" name="expApi" value="${x}" ${st.apiType===x?'checked':''}><span>${x}</span></label>`).join('')}`:`<span class="mx-api-label">接口类型</span><b>${esc(info.api||'POST')}</b>`;
  const apiBox=`<div class="mx-row"><div class="mx-lab"></div><div class="mx-ctl"><div class="mx-api"><div class="mx-api-head">${apiHead}<button type="button" class="mx-collapse" data-exp-collapse>${collapsed?'展开':'收起'} ${collapsed?'⌄':'⌃'}</button></div>${collapsed?'':`<div class="mx-api-tabs"><button type="button" class="mx-api-tab ${sampleTab==='请求消息体'?'on':''}" data-exp-sample="请求消息体">请求消息体</button><button type="button" class="mx-api-tab ${sampleTab==='响应样例'?'on':''}" data-exp-sample="响应样例">响应样例</button></div><pre class="mx-code">${esc(sampleText)}</pre>`}</div></div></div>`;
  const streamRow=info.stream?`<div class="mx-row"><div class="mx-lab"><em>*</em>流式输出方式</div><div class="mx-ctl"><div class="mx-radios">${radio('expStream','叠加式',st.streamMode,'叠加式')}${radio('expStream','增量式',st.streamMode,'增量式')}</div><div class="mx-hint">${st.streamMode==='增量式'?'该模型流式输出的各条信息不包含上条信息的内容，如：第一条：“你好，” 第二条：“有什么” 第三条：“可以帮助你的吗”':'该模型流式输出的各条信息均包含上条信息的内容，如：第一条：“你好” 第二条：“你好，有什么” 第三条：“你好，有什么可以帮助你的吗”'}</div></div></div>`:'';
- const urlRow=`<div class="mx-row"><div class="mx-lab"><em>*</em>调用服务地址</div><div class="mx-ctl"><input class="input mx-long" data-exp-field="url" value="${esc(st.url||'')}" placeholder="请输入已部署成功的在线服务调用地址" ${editable?'':'disabled'}></div></div>`;
- const codeRow=`<div class="mx-row"><div class="mx-lab"><em>*</em>AppCode</div><div class="mx-ctl"><textarea class="textarea mx-long" data-exp-field="appCode" placeholder="请输入已关联对应服务的应用密钥" ${editable?'':'disabled'}>${esc(st.appCode||'')}</textarea></div></div>`;
+ const urls=opts.fromList?previewUrls(configService(m)):[]
+ const choices=urls.length?`<datalist id="previewUrls">${urls.map(url=>`<option value="${esc(url)}"></option>`).join('')}</datalist>`:''
+ const urlRow=`<div class="mx-row"><div class="mx-lab"><em>*</em>调用服务地址</div><div class="mx-ctl"><input class="input mx-long" data-exp-field="url" value="${esc(st.url||'')}" ${choices?'list="previewUrls"':''} placeholder="${urls.length?'选择或输入当前服务的调用地址':'请输入已部署成功的在线服务调用地址'}" ${editable?'':'disabled'}>${choices}</div></div>`;
+ const codeRow=`<div class="mx-row"><div class="mx-lab"><em>*</em>AppCode</div><div class="mx-ctl"><textarea class="textarea mx-long" data-exp-field="appCode" placeholder="${opts.fromList?'原型演示请勿填写真实密钥':'请输入已关联对应服务的应用密钥'}" ${editable?'':'disabled'}>${esc(st.appCode||'')}</textarea></div></div>`;
  const thinkRow=info.think?`<div class="mx-row"><div class="mx-lab">思考过程展示</div><div class="mx-ctl"><label class="switch-pill"><input type="checkbox" data-exp-field="thinkShow" ${st.thinkShow?'checked':''} ${editable?'':'disabled'}><i></i><em>${st.thinkShow?'开':'关'}</em></label></div></div>`:'';
  const thinkTagRow=(info.think&&st.thinkShow)?`<div class="mx-row"><div class="mx-lab">思考过程标识</div><div class="mx-ctl"><div class="mx-radios"><label class="mx-radio"><input type="radio" name="expThinkTag" value="<think></think>" ${st.thinkTag==='<think></think>'?'checked':''} ${editable?'':'disabled'}><span>标签${esc('<think></think>')}</span></label><label class="mx-radio"><input type="radio" name="expThinkTag" value="</think>" ${st.thinkTag==='</think>'?'checked':''} ${editable?'':'disabled'}><span>标签${esc('</think>')}</span></label></div><div class="mx-hint">思考过程以&lt;think&gt;标签开头，&lt;/think&gt;标签结尾</div></div></div>`:'';
  const modelNameRow=info.modelName?`<div class="mx-row"><div class="mx-lab"><em>*</em>modelName</div><div class="mx-ctl"><input class="input mx-long" data-exp-field="modelName" value="${esc(st.modelName||'')}" ${editable?'':'disabled'}><div class="mx-hint">请填写推理服务配置文件（如mindie_config）中的模型名称（modelName参数值），将覆盖请求体中的“model”字段值</div></div></div>`:'';
@@ -6123,12 +6286,12 @@ function expFormHtml(m,editable,opts){
   else if(p.type!=='static')defCell=`<input class="input mx-pin" data-exp-param="${i}" data-k="def" value="${esc(p.def||'')}" ${dis}>`;
   return `<tr><td><div class="mx-pname"><span>${esc(p.name)}</span><label class="switch-pill mx-pswitch"><input type="checkbox" data-exp-param-on="${i}" ${p.on?'checked':''} ${editable?'':'disabled'}><i></i><em>${p.on?'开':'关'}</em></label></div></td><td>${rangeCell}</td><td>${defCell}</td><td><span class="mx-dash">${esc(p.step||'—')}</span></td><td class="mx-pdesc">${esc(p.desc||'')}</td></tr>`;
  };
- const headHtml=opts.noHead?'':`<div class="mx-card-head"><b>模型预览</b><label class="switch-pill"><input type="checkbox" data-exp-field="enabled" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em>${st.enabled?'开启':'关闭'}</em></label></div>`;
- const footHtml=opts.noFoot?'':`<div class="mx-foot"><span class="mx-foot-hint"><i></i>请确认以上信息填写无误后确定</span><div class="mx-foot-btns"><button type="button" class="btn" data-exp-cancel="${m.id}">取消</button>${editable?`<button type="button" class="btn primary" data-exp-submit="${m.id}">确定</button>`:'<span class="readonly">只读：仅模型所属厂商可修改</span>'}</div></div>`;
+ const headHtml=opts.noHead?'':`<div class="mx-card-head"><b id="expToggleLabel">${opts.fromList?'自定义预览':'模型预览'}</b><label class="switch-pill"><input type="checkbox" aria-labelledby="expToggleLabel" data-exp-field="enabled" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em>${st.enabled?'开启':'关闭'}</em></label></div>`;
+ const footHtml=opts.noFoot?'':`<div class="mx-foot"><span class="mx-foot-hint"><i></i>${opts.fromList?'仅对当前服务生效，同版本的其他服务不受影响。':'请确认以上信息填写无误后确定'}</span><div class="mx-foot-btns"><button type="button" class="btn" data-exp-cancel="${m.id}">取消</button>${editable?`<button type="button" class="btn primary" data-exp-submit="${m.id}">${opts.fromList?'保存':'确定'}</button>`:'<span class="readonly">只读：仅模型所属厂商可修改</span>'}</div></div>`;
  const inner=`<div class="mx-form"><section class="mx-section"><div class="op-section-head"><h3>基础配置</h3></div>${typeRow}${subRow}${apiBox}${streamRow}${urlRow}${codeRow}${thinkRow}${thinkTagRow}${modelNameRow}</section><section class="mx-section"><div class="op-section-head"><h3>可调参数</h3></div><div class="mx-params-wrap"><table class="mx-params"><thead><tr><th>参数名称</th><th>取值范围</th><th>默认值</th><th>取值最小间隔</th><th>参数释义</th></tr></thead><tbody>${st.params.map(paramRow).join('')}</tbody></table></div></section></div>`;
- const offHint=`<div class="mx-off-hint">${opts.embedded&&currentRoute.modern?'服务运行后，在服务列表或详情点击「预览」即可使用默认问答。':'模型预览已关闭，本次不配置、不支持预览；'+(opts.embedded?'后续可在部署服务列表「预览配置」中开启。':'可随时开启开关后重新保存。')}</div>`;
+ const offHint=`<div class="mx-off-hint">${opts.fromList?'当前使用默认问答。开启后，可设置预览类型、调用地址和可调参数。':opts.embedded&&currentRoute.modern?'服务运行后，在服务列表或详情点击「预览」即可使用默认问答。':'模型预览已关闭，本次不配置、不支持预览；'+(opts.embedded?'后续可在部署服务列表「预览配置」中开启。':'可随时开启开关后重新保存。')}</div>`;
  const bodyHtml=st.enabled?inner:offHint;
- return `<div class="${opts.embedded?'mx-card mx-embed':'panel mx-card'}">${headHtml}${bodyHtml}${footHtml}</div>`;
+ return `<div class="${opts.embedded?'mx-card mx-embed':opts.fromList?'panel mx-card dp-config':'panel mx-card'}">${headHtml}${bodyHtml}${footHtml}</div>`;
 }
 // 模型入口不指定服务。服务入口失效时不能回退到同一模型的其他运行中服务。
 function previewServiceId(){
@@ -6141,6 +6304,13 @@ function previewServiceId(){
 }
 function expConfigPage(id){
  const m=model(id);
+ if(listPreviewConfig()){
+  const s=configService(m)
+  const back='<a class="btn dp-config-back" href="#/deployments-v3">返回部署服务列表</a>'
+  if(!s)return head('暂不可配置','请核对服务状态和配置权限。',back)
+  document.querySelector('#breadcrumb').textContent='预览配置'
+  return head('预览配置',`${esc(s.name)} · ${esc(m.name)} ${esc(m.version)}`,back)+expFormHtml(m,true,{fromList:true})
+ }
  if(!m)return `${head('模型不存在','模型可能已删除。')}${btn('返回模型上架管理','route-models','soft')}`;
  if(!canViewModel(m))return `${head('无权配置','该模型未上架或未授权给本厂商查看。')}${btn('返回模型上架管理','route-models','soft')}`;
  return `${head('模型预览',`${m.name} ${m.version} · ${m.owner}`)}${expFormHtml(m,role==='vendor'&&m.owner===db.unit)}`;
@@ -6148,6 +6318,7 @@ function expConfigPage(id){
 function expCtxModel(){if(currentRoute.page==='deploy-new'){const id=document.querySelector('#deployModelSelect')?.value||document.querySelector('#deployModelId')?.value;return model(id)}return model(currentRoute.id)}
 
 function exitPreviewConfig(){
+ if(listPreviewConfig())return go('deployments-v3')
  const sid=previewServiceId()
  if(location.hash.split('/')[3]==='deployments')location.hash='#/deployments'
  else go(sid?'service-v3/'+sid:'models')
@@ -6155,14 +6326,35 @@ function exitPreviewConfig(){
 function expSubmit(id){
  const m=model(id);if(!m)return;
  if(role!=='vendor'||m.owner!==db.unit){toast('仅模型所属厂商可配置模型预览');return}
+ const fromList=listPreviewConfig(),svc=fromList?configService(m):null
+ if(fromList&&!svc){toast('服务状态或配置权限已变更，请返回列表核对');return}
  const st=expDraftFor(m),info=EXP_SUBTYPES[st.subType]||{};
- if(!st.enabled){const off=JSON.parse(JSON.stringify(st));off.submittedAt=new Date().toLocaleString('zh-CN',{hour12:false});m.config=m.config||{};m.config.previewExp=off;addLog('关闭模型预览',m.name+' '+m.version);saveDB();toast('模型预览已关闭，当前不支持预览');exitPreviewConfig();return}
  const fail=(field,msg)=>{toast(msg);const el=document.querySelector(`[data-exp-field="${field}"]`);if(el){el.classList.add('invalid-field');el.focus()}return true};
- if(!(st.url||'').trim()){fail('url','请输入调用服务地址');return}
- if(!(st.appCode||'').trim()){fail('appCode','请输入 AppCode');return}
- if(info.modelName&&!(st.modelName||'').trim()){fail('modelName','请输入 modelName');return}
- const payload=JSON.parse(JSON.stringify(st));payload.submittedAt=new Date().toLocaleString('zh-CN',{hour12:false});
- m.config=m.config||{};m.config.previewExp=payload;
+ if(st.enabled&&!(st.url||'').trim()){fail('url','请输入调用服务地址');return}
+ if(st.enabled&&!(st.appCode||'').trim()){fail('appCode','请输入 AppCode');return}
+ if(st.enabled&&info.modelName&&!(st.modelName||'').trim()){fail('modelName','请输入 modelName');return}
+ if(svc){
+  const previous=expStored(svc),logs=db.logs.slice()
+  storePreview(svc,st,true)
+  addLog(st.enabled?'保存预览配置':'恢复默认问答',svc.name+' · '+svc.id)
+  try{saveDB()}catch{
+   if(previous)svc.config.previewExp=previous
+   else delete svc.config.previewExp
+   db.logs=logs
+   toast('预览配置未保存，请检查浏览器本地存储后重试。')
+   return
+  }
+  toast(st.enabled?'预览配置已保存':'已恢复默认问答')
+  go('deployments-v3')
+  return
+ }
+ storePreview(m,st,false)
+ if(!st.enabled){
+  addLog('关闭模型预览',m.name+' '+m.version)
+  saveDB()
+  toast('模型预览已关闭，当前不支持预览')
+  return exitPreviewConfig()
+ }
  addLog('保存模型预览配置',m.name+' '+m.version+' · '+st.expType+' / '+st.subType);
  saveDB();toast('模型预览配置已保存，可开始模型预览');const sid=previewServiceId();go('experience/'+encodeURIComponent(id)+(sid?'/service-v3/'+sid:location.hash.split('/')[3]==='deployments'?'/deployments':''));
 }
@@ -6199,7 +6391,7 @@ document.addEventListener('click',e=>{
 // V3 的部署入口带服务编号，旧版问答及模型管理入口沿用原处理。
 function previewV3(m,sid){
  const svc=service(decodeURIComponent(sid)),shared=role==='vendor'&&m.owner!==db.unit
- const config=expConfigSaved(m)
+ const config=expConfigSaved(svc)
  const params=!shared&&config?.subType==='文本对话'?config.params?.filter(p=>p.on&&p.type!=='static')||[]:[]
  const controls=params.map(p=>{
   const label=esc(({max_tokens:'最大输出长度',temperature:'随机性',top_p:'候选词范围'})[p.name]||p.name),v=esc(p.def??'')
@@ -6216,7 +6408,7 @@ function previewV3(m,sid){
  <dl><dt>模型类型</dt><dd>${esc(m.type||'—')}</dd><dt>所属厂商</dt><dd>${esc(m.owner)}</dd></dl>
  ${m.desc?`<p class="pv-desc">${esc(m.desc)}</p>`:''}
  ${shared?'<p class="field-help">只读共享预览，仅可问答。</p>':''}`
- const serviceInfo=`<div class="pv-service">${esc(svc.name)}</div><dl><dt>服务编号</dt><dd>${esc(svc.id)}</dd></dl>`
+ const serviceInfo=`<div class="pv-service">${esc(svc.name)}</div><dl><dt>服务编号</dt><dd>${esc(svc.id)}</dd>${shared?'':`<dt>预览方式</dt><dd>${config?'自定义接口':'默认问答'}</dd>`}</dl>`
  const options=controls?`<details class="panel pv-options"><summary>${icon('sliders')}预览参数${icon('down')}</summary><p class="field-help">仅用于本次预览，不修改部署配置。</p>${controls}<button type="button" class="link" data-pv="reset">恢复默认值</button></details>`:''
  const chat=`<div class="pv-log" role="log" aria-label="对话记录"></div>
  <div class="pv-input"><textarea rows="2" aria-label="问题" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>
@@ -6285,7 +6477,7 @@ function mountPreviewV3(){
   if(!form.checkValidity()){find('.pv-options')?.setAttribute('open','');form.reportValidity();return}
   if(svcUnavailable())return toast('服务不可用，请返回查看运行状态。')
   const text=replies[samples.indexOf(q)]||`已收到你的问题：“${q.slice(0,80)}”。\n这是模拟问答。可以试试“如何写好一份工作简报？”查看示例回复。`
-  const config=expConfigSaved(m)
+  const config=expConfigSaved(service(decodeURIComponent(sid)))
   const r={q,a:'',think:!!(config?.thinkShow&&config.subType==='文本对话')}
   if(retry)history.pop()
   else input.value=''
