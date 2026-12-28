@@ -1,0 +1,43 @@
+/* 全项目唯一的主题入口。修改后需在四类角色下复核，具体用法见 docs/UI规范.md。 */
+:root {
+  --font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  --font-title: 22px;
+  --font-section: 16px;
+  --font-body: 14px;
+  --font-control: 13px;
+  --font-note: 12px;
+
+  --blue: #285bec;
+  --blue-hover: #1849cf;
+  --wash: #eef4ff;
+  --ink: #151f36;
+  --body: #36435d;
+  --muted: #596980;
+  --white: #fff;
+  --bg: #f4f7fb;
+  --line: #e5eaf1;
+  --control-line: #cbd5e4;
+  --table-head: #f8fafc;
+  --green: #087355;
+  --green-bg: #e7f8ec;
+  --orange: #915500;
+  --orange-bg: #fff5e4;
+  --red: #b73540;
+  --red-bg: #ffeded;
+  --gray-bg: #f0f2f5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --control-height: 36px;
+  --control-small: 28px;
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-modal: 12px;
+  --card-shadow: 0 2px 4px #18376803, 0 4px 15px #14326103;
+  --modal-shadow: 0 14px 40px #0d1b2d38;
+}
