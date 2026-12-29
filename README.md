@@ -8,10 +8,10 @@
 
 - [系统管理员 · 工作台](index.html?role=sys#/dashboard) 可从「今日调用量」进入同一自然日的调用明细。趋势图与统计页共用本地流水，含模拟数据。
 - [厂商 · 部署服务 V3](index.html?role=vendor-a#/deployments-v3) 可新建部署，点击服务名称进入详情，运行中可直接预览。自定义预览配置按服务独立保存。
-- [系统管理员 · 应用接入 V3](index.html?role=sys#/apps-v3) 提交申请后，由[授权管理员复核](index.html?role=security#/approvals)。创建完成后可关联多个智能体。
+- [系统管理员 · 应用接入 V3](index.html?role=sys#/apps-v3) 提交申请后，由[授权管理员复核](index.html?role=security#/approvals)。审批通过后点击「调用信息」复制地址和 AppCode，也可以按需关联多个智能体。
 - [系统管理员 · 调用统计 V3](index.html?role=sys#/stats-v3) 可按应用、服务和时间范围查看模拟记录。
 
-[应用与智能体关联 · 业务讨论稿](docs/应用与智能体关联.md) · [角色与业务流程泳道图](docs/角色与业务流程泳道图.md) · [UI 与交互规范](docs/UI规范.md)
+[4.8 应用接入与调用统计](docs/4.8-应用接入与调用统计.md) · [应用与智能体关联 · 业务讨论稿](docs/应用与智能体关联.md) · [角色与业务流程泳道图](docs/角色与业务流程泳道图.md) · [UI 与交互规范](docs/UI规范.md)
 
 ## 目录结构
 
@@ -25,6 +25,7 @@ llm-platform-prototype/
 │   ├── data.js                     # 演示数据种子 + 本地存储（loadDB / saveDB / resetDB）
 │   └── app.js                      # 路由、角色鉴权、各页面渲染与交互
 ├── docs/
+│   ├── 4.8-应用接入与调用统计.md     # 调用方式、权限与指标口径
 │   ├── 应用与智能体关联.md           # 接入边界和待确认事项
 │   ├── UI规范.md                    # 页面、组件和验收标准
 │   └── 角色与业务流程泳道图.md       # 角色职责与业务泳道（mermaid）

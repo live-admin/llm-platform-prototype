@@ -2740,7 +2740,7 @@ const deployView = (() => {
     original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">原版</span>')
     original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.modern?'active':''}" href="#/deployments-v3">${icon('layers')}<span class="nav-text">部署服务</span><span class="nav-text dp-tag">V3</span></a>`)
   }
-  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,information,capturePolicies,running,record,endpoints,accessRows,metricsPanel,logsPanel,operationRows}
+  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,information,capturePolicies,running,record,endpoints,accessRows,address,copyAddress,metricsPanel,logsPanel,operationRows}
 })()
 
 function deploymentsPage(){
@@ -3286,11 +3286,56 @@ const appView=(()=>{
     const usable=entries.filter(item=>item.addresses.length)
     return {entries,reason:usable.length?'':'暂无可用调用地址',appCode:usable.length?a.appCode:null}
   }
+  const callButton=a=>a.appCode&&status(a)==='已接入'?
+    `<button type="button" class="link" data-av="call" data-id="${esc(a.id)}" aria-haspopup="dialog">调用信息</button>`:''
+  // 手动调用只看应用授权和服务状态，与智能体关联无关。
+  function manualCall(a,b){
+    if(!callButton(a))return render()
+    const services=linked(a).filter(s=>s.status==='运行中')
+    const sections=services.map(s=>{
+      const seen=new Set(),rows=[]
+      function add(label,v){
+        const url=String(v||'').trim()
+        if(!url||url==='—'||seen.has(url)||/^(?:[a-z]+:\/\/)?(?:127\.|localhost\b|0\.0\.0\.0\b|\[::1\])/i.test(url))return
+        seen.add(url)
+        const path=url.startsWith('/')
+        rows.push(`<div class="di-url"><span>${path?'网关路径':label}</span>${deployView.address({endpoint:url})}</div>`)
+      }
+      for(const route of deployView.accessRows(s.config||{})){
+        add('集群外调用地址',route.externalAddress)
+        add('集群内调用地址',route.internalAddress)
+      }
+      add('调用地址',s.endpoint)
+      return `<section class="av-endpoint"><b>${esc(s.name)}</b><small class="av-created">${esc(s.id)}</small>
+        ${rows.join('')||'<p>暂无调用地址，请检查服务访问配置。</p>'}
+        ${[...seen].some(v=>v.startsWith('/'))?'<small class="av-created">使用网关路径时，请在前面补上网关地址。</small>':''}</section>`
+    })
+    const modal=dialog(b,'调用信息',`<div class="av-manual"><b>${esc(a.name)}</b>
+      <div class="di-url"><span>AppCode</span>${code(a)}</div>
+      <small class="av-created">复制服务地址和 AppCode，分别粘贴到调用方。无需关联智能体。</small>
+      ${sections.join('')||'<p>暂无运行中的授权服务，服务运行后可复制地址。</p>'}</div>`)
+    modal.addEventListener('click',deployView.copyAddress)
+    modal.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-av]')
+      if(btn)credentialAction(a,btn)
+    })
+  }
+  async function credentialAction(a,b){
+    if(b.dataset.av==='reveal'){
+      const wrap=b.parentElement,parent=wrap.parentElement
+      wrap.outerHTML=code(a,b.getAttribute('aria-pressed')!=='true')
+      parent.querySelector('[data-av="reveal"]').focus({preventScroll:true})
+    }else if(b.dataset.av==='copy'){
+      const text=b.parentElement.querySelector('code')
+      try{await navigator.clipboard.writeText(a.appCode);toast('AppCode 已复制')}
+      catch{window.getSelection().selectAllChildren(text);toast('已选中 AppCode，请手动复制')}
+    }
+  }
   function agentReceipt(a,agents,locked){
     const manage=locked?'':'<button type="button" class="link" data-av="agents" aria-haspopup="dialog">关联智能体</button>'
     const names=agents.map(agent=>`<span title="${esc(agent.id)}">${esc(agent.name)}</span>`).join('')
     return `<div class="av-receipt">
-      <div><b>已关联 ${agents.length} 个智能体</b>${names||'<span>可在应用创建后按需关联多个智能体。</span>'}</div>
+      <div><b>已关联 ${agents.length} 个智能体</b>${names||'<span>可选，未关联也可手动调用。</span>'}</div>
       ${manage}
       ${agents.length?`<details><summary>查看可共享的配置</summary>
         <label>模拟拉取　<select class="select" data-av-recipient>${agents.map(agent=>`<option value="${esc(agent.id)}">${esc(agentLabel(agent))}</option>`).join('')}</select></label>
@@ -3415,7 +3460,7 @@ const appView=(()=>{
       ['apps','创建应用','填写应用名称和用途'],
       ['layers','关联服务','选择服务并设置访问限制'],
       ['verify','授权审批','复核通过后生成 AppCode'],
-      ['terminal','按需关联智能体','可关联多个智能体，共享调用配置']
+      ['terminal','调用服务','手动复制调用信息，或关联智能体']
     ]
     return `<details class="panel dp-guide" ${folded?'':'open'}>
       <summary>应用接入流程<span class="dp-flex"></span>${icon('down')}</summary>
@@ -3471,7 +3516,7 @@ const appView=(()=>{
         status(a)==='已接入'&&!services.some(s=>s.status==='运行中')?'<small>暂无运行服务</small>':''
       return tr([
         `<div class="dp-svc"><span class="dp-symbol">${icon('apps')}</span><div>${name}<small>${esc(a.createdBy||'—')}${newEntry?'':`<i></i>智能体 ${agentsFor(a).length} 个`}</small></div></div>`,
-        newEntry?'—':code(a),state(newEntry?'授权审批中':status(a))+note,
+        newEntry?'—':code(a)+callButton(a),state(newEntry?'授权审批中':status(a))+note,
         `<span title="${esc(services.map(s=>s.name).join('、'))}">${label(a)}${a.serviceScope==='all'?'':' · '+services.length}</span>`,
         esc(a.rateMode),date(until(a)),newEntry?'—':date(a.created),`<div class="dp-actions">${newEntry?request:operations(a,true)}</div>`
       ])
@@ -3827,7 +3872,7 @@ const appView=(()=>{
       const avg=items.length&&items.every(r=>Number.isFinite(r.ms)&&r.ms>=0)?Math.round(items.reduce((n,r)=>n+r.ms,0)/items.length)+' ms':'—'
       return tr([period,usage(items,'calls'),usage(items,'tokens'),items.length?(rate/items.length*100).toFixed(1)+'%':'—',avg])
     })
-    return title+block('apps','应用基本信息',facts(info)+agentReceipt(a,agentsFor(a),req),helpButton('调用凭证'))+
+    return title+block('apps','应用基本信息',facts(info)+agentReceipt(a,agentsFor(a),req),callButton(a)+helpButton('调用凭证'))+
       block('sliders','关联服务与限流',limits+relations,req?'':`<button class="btn" data-av="manage">管理关联服务</button>`)+
       block('usage','调用统计',table(['时间','调用次数','消耗 Token','成功率','平均响应时间'],weekly.length?stats:[],'近 7 日暂无符合统计条件的调用。')+note,(weekly.some(r=>r.simulated)?'<span class="us-stamp">含模拟调用</span>':'')+`<a class="link" href="${esc(usageView.href({app:a.id,period:'今日'}))}">查看调用明细</a>`+helpButton('调用统计'))
   }
@@ -3848,7 +3893,8 @@ const appView=(()=>{
       ['如何限定调用来源？','每行填一个 IP 地址或网段，例如 192.168.1.10 或 192.168.1.0/24。留空表示不限来源。']
     ],
     调用凭证:[
-      ['如何调用？','应用创建后可关联多个智能体，按关联关系推送或拉取授权服务地址和 AppCode。也可点击眼睛图标查看并复制 AppCode，从服务详情获取调用地址。'],
+      ['如何手动调用？','点击「调用信息」，复制目标服务的地址和本应用的 AppCode，分别粘贴到调用方的接口地址和凭证栏。'],
+      ['必须关联智能体吗？','不需要。关联仅方便智能体获取配置，关联或解除后仍可手动复制。'],
       ['为什么无法调用？','检查应用是否启用且未过期、调用来源是否允许、目标服务是否已关联并正在运行，以及额度是否用完。']
     ],
     调用统计:[
@@ -4031,17 +4077,8 @@ const appView=(()=>{
         return
       }
       if(!a)return render()
-      if(av==='reveal'){
-        const show=b.getAttribute('aria-pressed')!=='true',wrap=b.parentElement
-        wrap.outerHTML=code(a,show)
-        root.querySelector('[data-av="reveal"][data-id="'+CSS.escape(a.id)+'"]').focus({preventScroll:true})
-        return
-      }
-      if(av==='copy'){
-        try{await navigator.clipboard.writeText(a.appCode);toast('AppCode 已复制')}
-        catch{toast('浏览器未允许复制，请手动复制 AppCode。')}
-        return
-      }
+      if(av==='call')return manualCall(a,b)
+      if(av==='reveal'||av==='copy')return credentialAction(a,b)
       if(!canChange(a))return
       if(av==='agents')return manageAgents(a,b)
       if(av==='edit')return go('app-edit-v3/'+encodeURIComponent(a.id))

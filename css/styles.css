@@ -1504,6 +1504,11 @@ textarea.mx-long{min-height:76px}
 .av-view .di-facts+.table-wrap,.av-view .di-facts+.empty{margin-top:var(--space-5)}
 .av-view .dp-section td:first-child{white-space:normal;min-width:160px}
 .av-lines{white-space:pre-wrap}
+.av-manual{overflow-wrap:anywhere;font-size:var(--font-body);color:var(--ink)}
+.av-manual .av-endpoint{margin-top:var(--space-4);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-control)}
+.av-manual .di-url .dp-address{align-items:center;min-width:0}
+.av-manual .di-url code{min-width:0;user-select:all}
+.av-list [data-av="call"]{font-size:var(--font-note)}
 .av-view .av-receipt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-4);margin-top:var(--space-4);background:var(--table-head);border-radius:var(--radius-control);font-size:var(--font-control)}
 .av-receipt>div{display:flex;flex:1;gap:var(--space-3);flex-wrap:wrap;overflow-wrap:anywhere}
 .av-receipt>div span{color:var(--muted)}
