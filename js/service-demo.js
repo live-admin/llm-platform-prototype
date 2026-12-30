@@ -10,11 +10,13 @@ const serviceDemo=(()=>{
   }
   function fill(services){
     for(const s of services){
-      if(!example(s)||s.detailDemo)continue
+      if(!example(s))continue
+      const project={projectName:'模型适配与部署',projectId:'DEMO-001',contextWindow:s.id==='S-2001'?'1M':'128K',precision:'BF16'}
+      if(s.detailDemo){s.detailDemo={...project,...s.detailDemo};s.detailDemo.allocation??=allocation(s);continue}
       const a=s.id==='S-2001',tag=a?'信访':'立法',user=a?'张工':'李工'
       const now=Math.floor(Date.now()/minute)*minute
       const stop=s.status==='已停止'?now-12*minute:null
-      s.detailDemo={at:now,stop}
+      s.detailDemo={at:now,stop,...project}
       const mountPath=a?'/models/deepseek-v4-pro':'/models/qwen-distill'
       const probe={Path:'/health',Delay:10,Interval:15,Timeout:5,Healthy:1,Unhealthy:3}
       const c=s.config||={}
@@ -47,6 +49,7 @@ const serviceDemo=(()=>{
         s.serviceVersion=2
         s.versionTime=stamp(now-110*minute)
       }
+      s.detailDemo.allocation=allocation(s)
       const path=s.endpoint,addr=c.access?.[0]?.externalAddress||c.externalAddress||''
       const common={creator:user,version:'V'+(s.serviceVersion||1),prefix:addr.endsWith(path)?addr.slice(0,-path.length):addr,
         path,method:'POST',body:body(s),headers:['Authorization'],rules:[],sets:[],demo:true}
@@ -57,6 +60,20 @@ const serviceDemo=(()=>{
         {...common,id:id+2,name:tag+'服务可用性拨测',type:'服务拨测',node:'呼和浩特',frequency:'1分钟',schedule:'非周期执行',until:'永久',
           rules:[['HTTP状态码','包含','200-299']],join:'与',submitted:now-90*minute,start:now-90*minute,finish:stop,status:stop?'已停止':'运行中'})
     }
+  }
+  // 为演示请求保留采样当时的实例规格。历史请求不读取后续编辑的服务配置。
+  function allocation(s){
+    const c=s.config||{},group=db.resourceGroups?.find(g=>g.id===s.rg)
+    const cards=Number(c.gpuCount)||0
+    return {group:group?.name,resource:cards?'加速卡':group?.type,gpu:c.gpuType,cards,instances:s.instances,
+      spec:[cards&&cards+'加速卡',c.cpu&&c.cpu+'核CPU',c.memory&&c.memory+'GB内存'].filter(Boolean).join(' / ')}
+  }
+  function sample(s,r){
+    if(!s.detailDemo||!r.simulated)return {}
+    const resources=r.resources||s.detailDemo.allocation
+    if(!resources)return {}
+    const chips=Array.from({length:Math.max(1,Number(resources.instances)||1)},(_,i)=>wave(r.at,i+.8))
+    return {resources,vramPercent:resources.cards?(32+18*chips.reduce((x,y)=>x+y,0)/chips.length)/64*100:null}
   }
   function instance(s,i){
     if(!s.detailDemo)return null
@@ -80,7 +97,7 @@ const serviceDemo=(()=>{
     for(let at=Math.floor((until-12000)/180000)*180000;at>Math.max(now-3600000*24,s.detailDemo.at-105*minute);at-=180000){
       const ms=Math.round(420+1100*wave(at)),ok=Math.floor(at/180000)%29!==0
       rows.push({at,startAt:at-ms,channel:'体验调试',status:ok?200:503,requestId:'demo-debug-'+s.id+'-'+at,ms,simulated:true,
-        inputTokens:ok?32:0,outputTokens:ok?84:0,ttftMs:ok?125:null,instance:'instance-0'+(1+Math.floor(at/180000)%Math.max(1,s.instances))})
+        inputTokens:ok?32:0,outputTokens:ok?84:0,ttftMs:ok?125:null,tpotMs:ok?(ms-125)/84:null,instance:'instance-0'+(1+Math.floor(at/180000)%Math.max(1,s.instances))})
     }
     return rows
   }
@@ -116,5 +133,5 @@ const serviceDemo=(()=>{
     return result
   }
   fill(db.deployments)
-  return {fill,instance,history,resources,probes,body}
+  return {fill,instance,history,resources,probes,body,allocation,sample}
 })()

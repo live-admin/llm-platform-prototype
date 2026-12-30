@@ -2326,7 +2326,7 @@ const deployView = (() => {
   }
   function record(s,action,response,actor=role==='vendor'?db.unit+'用户':roles[role]){
     const at=Date.now()
-    const entry=response?{at,channel:'体验调试',status:response.status,ms:response.ms,requestId:response.headers['x-request-id']}:
+    const entry=response?{at,startAt:at-response.ms,resources:serviceDemo.allocation(s),channel:'体验调试',status:response.status,ms:response.ms,requestId:response.headers['x-request-id']}:
       {at,action,count:running(s),actor}
     s.activity??=[]
     s.activity.push(entry)
@@ -4144,23 +4144,15 @@ function appDetail(id){const a=appById(id);if(!a)return head('应用不存在','
 
 /* 调用统计 V3。权限沿用 stats，合并本地活动和独立的模拟调用。筛选条件随地址传递，不写入业务库。 */
 const usageView=(()=>{
-  const {icon,setupPickers,focusDialog}=deployView
-  const periods=['近一小时','近一天','近一周','近一月','近三月','今日','全部','自定义']
+  const {icon}=deployView
   const hour=3600000,day=24*hour
   const stamp=t=>new Date(t).toLocaleString('sv-SE')
   const minute=t=>stamp(t).slice(0,16).replace(' ','T')
-  const fmt=n=>n==null?'—':n.toLocaleString('zh-CN',{maximumFractionDigits:2})
   const href=params=>{
     const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v!=null&&v!==''))
     return '#/stats-v3'+(q.size?'?'+q:'')
   }
-  let scope,metricSelection
-  // 只在从用量详情转到同一服务的指标时传递一次条件，避免带入其他服务。
-  function takeSelection(s){
-    const selection=metricSelection
-    metricSelection=null
-    return role==='sys'&&selection?.id===s.id?selection:null
-  }
+  let scope
   function addMenu(){
     const original=document.querySelector('#nav a[href="#/stats"]')
     if(!original)return
@@ -4207,8 +4199,9 @@ const usageView=(()=>{
     const status=index%25===12?(pick(2)?503:500):200
     const inputTokens=status===200?84+pick(920):0,outputTokens=status===200?26+pick(360):0
     const ttftMs=status===200?70+pick(240):null
-    const ms=status===200?ttftMs+outputTokens*(3+pick(5)):100+pick(500)
-    return {at,startAt:at-ms,requestId,appId:pair.app,channel:'AppCode',status,ms,ttftMs,inputTokens,outputTokens,simulated:true}
+    const tpotMs=status===200?3+pick(5):null
+    const ms=status===200?ttftMs+outputTokens*tpotMs:100+pick(500)
+    return {at,startAt:at-ms,requestId,appId:pair.app,channel:'AppCode',status,ms,ttftMs,tpotMs,inputTokens,outputTokens,simulated:true}
   }
   function activities(now=Date.now()){
     const histories=new Map(db.deployments.map(s=>[s.id,[...serviceDemo.history(s,now),...(s.activity||[])]]))
@@ -4297,7 +4290,7 @@ const usageView=(()=>{
       for(const r of history.get(s.id)){
         if(!included(r)||r.at>now)continue
         const app=appOf(r)
-        rows.push({s,app,simulated:r.simulated,api:!!app||r.channel==='全部 AppCode',debug:r.channel==='体验调试',at:r.at,status:+r.status,id:r.requestId,
+        rows.push({s,app,raw:r,simulated:r.simulated,debug:r.channel==='体验调试',at:r.at,status:+r.status,id:r.requestId,
           ...quantities(r),ms:valid(r.ms)?r.ms:null,first:valid(r.ttftMs)?r.ttftMs:null,
           start:valid(r.startAt)&&r.startAt<=r.at?r.startAt:null})
       }
@@ -4361,44 +4354,6 @@ const usageView=(()=>{
     return [({'近一天':now-day,'近一周':now-7*day,'近一月':monthsAgo(now,1),'近三月':monthsAgo(now,3),
       今日:new Date(now).setHours(0,0,0,0),全部:0})[q.period]??now-hour,now]
   }
-  const titles={name:'服务名称',type:'访问类型',calls:'调用量',fails:'失败量',rate:'失败率',tokens:'调用 Tokens',
-    input:'输入 Tokens',output:'输出 Tokens',ms:'平均调用时长',first:'平均首 Token 时延',key:'数据统计时间',
-    id:'请求编号',start:'开始时间',at:'结束时间',source:'调用渠道',status:'状态码',open:'操作'}
-  const measures=['calls','fails','rate','tokens','input','output']
-  const duration=n=>n==null?'—':fmt(n)+' ms'
-  const shown=(k,n)=>n==null?'—':k==='rate'?n.toFixed(2)+'%':['ms','first'].includes(k)?duration(n):fmt(n)
-  function overview(rows,now){
-    // 有些旧调试没有 Token。只有明确标注已上报的概览小计才可展示部分用量。
-    const summary=items=>{
-      const result=totals(items)
-      if(result.tokens!=null)return result
-      const known=items.filter(r=>r.tokens!=null)
-      return known.length?{...result,tokens:totals(known).tokens,reported:known.length}:result
-    }
-    const week=summary(rows.filter(r=>r.at>=now-7*day)),all=summary(rows)
-    return [['calls','usage','调用量（次）'],['tokens','layers','调用 Tokens']].map(([k,i,label])=>{
-      const cell=(text,data)=>{
-        const n=data[k],partial=k==='tokens'&&data.reported
-        const tip=partial?'已上报 '+fmt(data.reported)+' / '+fmt(data.calls)+' 次，共 '+fmt(n)+' Tokens':fmt(n)
-        return `<div title="${tip}"><span>${text}${partial?' · 已上报':''}</span><strong>${n>=1e8?fmt(n/1e8)+' 亿':n>=1e4?fmt(n/1e4)+' 万':fmt(n)}</strong></div>`
-      }
-      return `<section class="panel"><h2><span class="dp-symbol">${icon(i)}</span>${label}</h2>${cell('近一周',week)}${cell('累计',all)}</section>`
-    }).join('')
-  }
-  function help(b,detail){
-    const topics=[
-      detail?['如何核对单次请求？','按结束时间分组。点击「查看请求」只看该时段，点击「逐次请求」查看整个查询范围。可按状态码筛选，再用请求编号核对服务指标的调用明细。']:
-      ['统计范围和时间怎么算？','顶部展示全部本地记录的近 7 × 24 小时和累计用量。下方默认查近一小时，时间按请求结束时间计算。自定义含结束分钟，最晚到当前时刻。'],
-      ['模拟调用从哪里来？','原型为运行中的应用及其关联的运行中服务生成演示请求。编号以 demo- 开头，可在应用用量、服务指标和日志中核对。只影响演示用量，不会请求真实服务。'],
-      ['哪些请求算一次调用？','应用请求按应用编号归属，在线调试归入「体验调试」。排除 401、403、429 及运维、压测和拨测记录。一个服务关联多个应用也只按实际请求计数，解绑或停用不清除已有记录。'],
-      ['失败率怎么算？','计入统计的请求中，状态码非 200 计为失败。失败率 = 失败量 ÷ 调用量。例如总共调用 24 次、失败 22 次，失败率为 91.67%。未发生调用时不计算比例。'],
-      ['为什么与应用和服务指标不同？','核对应用用量时，选同一应用和「今日」。应用近 7 日按自然日统计，此处近一周回看 168 小时。服务响应含调试和被过滤的状态码，QPS 另排除 404。'],
-      ['Tokens 和耗时从哪来？','调用 Tokens 为输入与输出之和。仅记录总量时不能拆分。平均调用时长为响应耗时总和除以调用量。平均首 Token 时延只计算有首 Token 耗时的请求。'],
-      ['「—」是什么意思？','调试未上报 Token 和首 Token 时延。明细中用量或响应耗时不全时，该项合计或均值显示「—」。概览标有「已上报」时只列已知用量，悬停可看上报次数。']
-    ]
-    openModal((detail?'服务用量':'调用统计')+' · 统计口径',`<div class="dv-guide"><div class="dv-glossary">${topics.map(([title,text],i)=>`<details ${i?'':'open'}><summary>${title}${icon('down')}</summary><p>${text}</p></details>`).join('')}</div></div>`)
-    focusDialog(document.querySelector('#modalRoot .modal'),b)
-  }
   function exportRows(columns,rows,title){
     if(!rows.length)return
     const quote=v=>{
@@ -4416,334 +4371,15 @@ const usageView=(()=>{
     toast('已导出 '+rows.length+' 条记录')
   }
   function page(){
-    return '<div class="dp-view dp-v3 us-view"><div class="us-top"></div><div class="us-main wb-listcard"></div></div>'
+    return '<div class="dp-view dp-v3 us-view"></div>'
   }
   function mount(){
     scope?.abort()
-    if(!currentRoute.statsV3){
-      metricSelection=null
-      return
-    }
+    if(!currentRoute.statsV3)return
     scope=new AbortController()
-    const root=document.querySelector('.us-view'),main=root.querySelector('.us-main')
-    const picks=setupPickers(root,main,scope.signal)
-    scope.signal.addEventListener('abort',()=>{if(document.querySelector('#modalRoot .dv-guide'))closeModal()},{once:true})
-    const params=new URLSearchParams(location.hash.split('?')[1])
-    const q=Object.fromEntries(['service','app','period','from','to','serviceText','appText','detail'].map(k=>[k,params.get(k)||'']))
-    if(!periods.includes(q.period))q.period=periods[0]
-    const detail=q.detail&&service(q.detail)
-    if(q.detail&&!detail){
-      main.innerHTML='<div class="empty">找不到该服务。<a class="link" href="#/stats-v3">返回调用统计</a></div>'
-      return
-    }
-    const resetOrder=()=>({apps:false,sort:detail?'key':'calls',dir:-1,page:1,requests:false,status:'',bucket:null})
-    const view={...resetOrder(),limit:10}
-    let now=Date.now(),source=snapshot(now),download
-    const channel=r=>r.app?appById(r.app)?.name||r.app:r.debug?'体验调试':r.api?'AppCode':'未记录'
-    const select=(name,title,items,val)=>`<select class="select" name="${name}" aria-label="${title}">${items.map(([id,text])=>`<option value="${esc(id)}" ${val===id?'selected':''}>${esc(text)}</option>`).join('')}</select>`
-    function choices(key){
-      if(key==='service')return db.deployments.map(s=>[s.id,s.name,[s.config?.createdBy,model(s.model)?.name,s.owner]])
-      const old=[...new Set(source.map(r=>r.app).filter(id=>id&&!appById(id)))]
-      return [['debug','体验调试',[]],['api','全部 AppCode',[]],...db.apps.map(a=>[a.id,a.name,[a.createdBy]]),...old.map(id=>[id,id,[]])]
-    }
-    const match=(list,text)=>list.filter(([id,name,more])=>{
-      const query=text.trim().toLowerCase()
-      if(id==='api'||id==='debug')return !query||name.toLowerCase().includes(query)
-      return [id,name,...more].some(v=>v&&String(v).toLowerCase().includes(query))
-    })
-    function search(key,title,placeholder){
-      const val=q[key]?choices(key).find(([id])=>id===q[key])?.[1]||q[key]:q[key+'Text']
-      return `<div class="us-field"><label for="us-${key}">${title}</label><div class="us-combo"><div class="wb-find">${icon('search')}<input id="us-${key}" type="search" autocomplete="off" placeholder="${placeholder}" aria-label="${title}" value="${esc(val)}" data-search="${key}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="us-opt-${key}"></div><div class="dv-files us-options" id="us-opt-${key}" role="listbox" hidden></div></div></div>`
-    }
-    const actions=`<button class="link dv-help" data-us="help">${icon('info')}统计口径</button>`
-    function layout(){
-      const back=href({...q,detail:''})
-      document.querySelector('#breadcrumb').textContent=detail?'服务用量详情':'调用统计'
-      const title=detail?`<a class="dp-back" href="${esc(back)}" aria-label="返回调用统计" title="返回调用统计">${icon('back')}</a>服务用量详情`:'调用统计'
-      const meta=detail?`<section class="panel us-meta"><div class="us-identity"><div class="dp-symbol">${icon('server')}</div><div><h2>${esc(detail.name)}</h2><div class="us-properties">${[['服务编号',detail.id],['所属单位',detail.owner],['创建人',detail.config?.createdBy],['访问类型',typeOf(detail)]].map(([key,value])=>`<span>${key} <b>${esc(value||'—')}</b></span>`).join('')}</div></div></div><a class="link" data-target-tab="metrics" href="#/service-v3/${encodeURIComponent(detail.id)}">查看服务指标 ${icon('arrow')}</a></section>`:'<div class="us-overview"></div>'
-      root.querySelector('.us-top').innerHTML=head(title,detail?'':'查看服务和应用的调用量、失败率、Token 消耗及响应耗时。',`<span class="us-stamp"></span>${actions}`)+meta
-      main.innerHTML=`<div class="us-bar"><h2>${icon("usage")}调用明细</h2><div><button class="btn" data-us="refresh">${icon('refresh')}刷新</button><button class="btn primary" data-us="export">${icon('download')}导出 CSV</button></div></div>
-        <div class="us-filters">
-        ${detail?'':search('service','服务','服务名 / 创建人 / 模型名')}
-        ${search('app','应用','应用名 / 创建人 / 体验调试')}
-        <div class="us-field">时间 ${select('period','时间范围',periods.map(t=>[t,t]),q.period)}</div>
-        <div class="us-dates" hidden><input class="input" type="datetime-local" aria-label="开始时间" name="from">至<input class="input" type="datetime-local" aria-label="结束时间" name="to"></div>
-        <button class="link" data-us="reset">重置</button></div><div class="us-results"></div>`
-      picks.scan(main)
-      setDates()
-      draw()
-    }
-    const typeOf=s=>s.config?.serviceType||'模型部署服务'
-    function setDates(){
-      const box=main.querySelector('.us-dates')
-      box.hidden=q.period!=='自定义'
-      if(box.hidden){q.from=q.to='';return}
-      for(const input of box.querySelectorAll('input')){
-        input.max=minute(now)
-        input.min=minute(monthsAgo(now,3))
-        input.value=q[input.name]
-      }
-    }
-    function showOptions(input){
-      const key=input.dataset.search,list=input.closest('.us-combo').querySelector('.us-options')
-      const items=match(choices(key),q[key]?'':input.value)
-      list.innerHTML=items.map(([id,name,more],i)=>`<button role="option" id="us-${key}-${i}" tabindex="-1" data-pick="${key}" value="${esc(id)}" aria-selected="${id===q[key]}"><span>${esc(name)}${more[0]?`<small>${esc(more[0])}</small>`:''}</span></button>`).join('')
-      list.hidden=!items.length
-      input.setAttribute('aria-expanded',String(!!items.length))
-      input.removeAttribute('aria-activedescendant')
-    }
-    function closeOptions(input){
-      input.closest('.us-combo').querySelector('.us-options').hidden=true
-      input.setAttribute('aria-expanded','false')
-      input.removeAttribute('aria-activedescendant')
-    }
-    function selectItem(b){
-      const key=b.dataset.pick,input=main.querySelector('[data-search="'+key+'"]')
-      q[key]=b.value
-      q[key+'Text']=''
-      input.value=choices(key).find(x=>x[0]===b.value)[1]
-      closeOptions(input)
-      query()
-    }
-    function filter(range){
-      const ids=key=>new Set(match(choices(key),q[key+'Text']).map(item=>item[0]))
-      const services=ids('service'),apps=ids('app')
-      return source.filter(r=>{
-        if(r.at<range[0]||r.at>range[1])return false
-        if((detail||q.service)?r.s.id!==(q.detail||q.service):!services.has(r.s.id))return false
-        if(q.app==='api')return r.api
-        if(q.app==='debug')return r.debug
-        if(q.app)return q.app===r.app
-        return !q.appText.trim()||apps.has(r.debug?'debug':r.app)||(r.api&&['appcode','全部appcode'].includes(q.appText.replace(/\s+/g,'').toLowerCase()))
-      })
-    }
-    function query(){
-      const keepRequests=view.requests,keepApps=view.apps
-      Object.assign(view,resetOrder(),keepRequests?{requests:true,sort:'at'}:keepApps?{apps:true,sort:'at'}:{})
-      history.replaceState(history.state,'',href(q))
-      draw()
-    }
-    function draw(){
-      const result=main.querySelector('.us-results'),exportBtn=main.querySelector('[data-us=export]')
-      root.querySelector('.us-stamp').textContent=(source.some(r=>r.simulated&&(!detail||detail.id===r.s.id))?'含模拟调用':'本地记录')+' · 更新于 '+stamp(now).slice(11)
-      if(!detail)root.querySelector('.us-overview').innerHTML=overview(source,now)
-      const range=interval(q,now)
-      download=null
-      exportBtn.disabled=true
-      if(!range){
-        result.innerHTML='<div class="us-invalid" role="alert">请选择近三个月内的时间，结束时间须晚于开始时间且不能超过当前时间。</div>'
-        return
-      }
-      const matched=filter(range),span=range[1]-range[0]
-      const size=span<day?60000:span<30*day?hour:day
-      const unit=size===day?'天':size===hour?'小时':'分钟'
-      const key=r=>size===day?new Date(r.at).setHours(0,0,0,0):Math.floor(r.at/size)*size
-      const period=t=>stamp(t).slice(0,size===day?10:16)+(size===day?'':' ～ '+stamp(t+size).slice(11,16))
-      const bucket=view.bucket!=null
-      const subset=bucket?matched.filter(r=>key(r)===view.bucket):matched
-      const apps=view.apps
-      const rows=apps?matched.filter(r=>r.app):view.status?subset.filter(r=>String(r.status)===view.status):subset
-      const summary=totals(rows)
-      const cards=measures.map(k=>`<div><span>${titles[k]}${k==='calls'||k==='fails'?'（次）':''}</span><b class="${(k==='fails'||k==='rate')&&summary.fails?'us-failed':''}">${shown(k,summary[k])}</b></div>`).join('')
-      const req=view.requests
-      const codes=[...new Set(subset.map(r=>String(r.status)).concat(view.status||[]))].sort()
-      const mode=apps?'apps':req?'requests':'time'
-      const switcher=detail?`<div class="dp-tools us-modes"><div class="wb-tabs" role="group" aria-label="统计维度">
-        ${[['time','分时统计'],['apps','按应用汇总'],['requests','逐次请求']].map(([id,text])=>`<button type="button" class="wb-tab" data-us-mode="${id}" aria-pressed="${mode===id}">${text}</button>`).join('')}
-        </div>${req?`<div class="us-switch">${bucket?'<button class="link" data-us-mode="requests">查看全部时段</button>':''}${select('status','状态码',[['','全部状态码'],...codes.map(c=>[c,c])],view.status)}</div>`:''}</div>`:''
-      const when=bucket?period(view.bucket):`${range[0]?stamp(range[0]).slice(0,16):'最早记录'} 至 ${stamp(range[1]).slice(0,16)}`
-      const by=apps?'按应用汇总':detail?(req?'逐次请求':'按'+unit+'统计'):'按服务汇总'
-      const keys=apps?['source',...measures,'ms']:req?['id','source','status','tokens','input','output','ms','first']:
-        detail?['key','calls','fails','tokens','input','output','ms','first','open']:['name','type',...measures,'ms','first']
-      // 服务维度包含失败耗时，按应用聚合只取成功请求，均按真实调用归属。
-      const list=apps?aggregate(rows,r=>r.app,items=>({
-        app:items[0].app,at:items.reduce((last,r)=>Math.max(last,r.at),0),ms:totals(items.filter(success)).ms
-      })):req?rows.slice():aggregate(rows,detail?key:r=>r.s.id)
-      const ordered=list.sort((a,b)=>{
-        const x=a[view.sort],y=b[view.sort]
-        if(x==null||y==null)return (x==null)-(y==null)
-        return view.dir*(x-y)
-      })
-      const label=k=>apps&&k==='source'?'应用名称':apps&&k==='ms'?'成功平均耗时':req?({ms:'调用时长',first:'首 Token 时延',id:'请求编号 / 结束时间'}[k]||titles[k]):titles[k]
-      const headers=keys.map(k=>{
-        const field=k==='id'?'at':k
-        if(['name','type','source','status','open'].includes(k))return label(k)
-        const active=view.sort===field
-        return `<button class="av-sort" data-sort="${field}" title="${active?view.dir===1?'当前升序':'当前降序':'点击排序'}">${label(k)}${icon(active?view.dir===1?'asc':'desc':'sort')}</button>`
-      })
-      const raw=(r,k)=>{
-        if(k==='name')return r.s.name
-        if(k==='type')return typeOf(r.s)
-        if(k==='key')return period(r.key)
-        if(k==='id')return r.id||'—'
-        if(k==='at'||k==='start')return r[k]==null?'—':stamp(r[k])
-        if(k==='source')return channel(r)
-        if(k==='status')return String(r.status)
-        return shown(k,r[k])
-      }
-      const cell=(r,k)=>{
-        const v=esc(raw(r,k))
-        if(k==='name')return `<a class="link us-name" href="${esc(href({...q,detail:r.key}))}">${v}</a><small>${esc(r.key)}</small>`
-        if(k==='id')return `<span>${v}</span><small>${stamp(r.at)}</small>${r.start!=null?`<small>开始 ${stamp(r.start)}</small>`:''}`
-        if(k==='open')return `<button class="link" data-bucket="${r.key}">查看请求</button>`
-        if(k==='source'&&r.app&&appById(r.app))return `<a href="#/app-v3/${encodeURIComponent(r.app)}" class="link">${v}</a>`
-        if(k==='status'&&!success(r))return `<span class="us-failed">${v}</span>`
-        return v
-      }
-      const first=(view.page-1)*view.limit
-      const body=ordered.slice(first,first+view.limit).map(r=>tr(keys.map(k=>cell(r,k))))
-      const pages=Math.ceil(ordered.length/view.limit)
-      const footer=pages?`<div class="dp-count"><span>共 ${ordered.length} 条</span>${pages>1||ordered.length>10?`<div>${select('limit','每页条数',[10,20,50].map(n=>[n,n+' 条 / 页']),view.limit)}
-        <button class="btn small" data-us="prev" ${view.page===1?'disabled':''}>上一页</button>${view.page} / ${pages}
-        <button class="btn small" data-us="next" ${view.page===pages?'disabled':''}>下一页</button></div>`:''}</div>`:''
-      const test=db.deployments.find(s=>s.status==='运行中'&&(!detail||s.id===detail.id))
-      const note=source.length&&!matched.length&&!q.service&&!q.app&&!q.appText&&!q.serviceText&&!detail&&q.period!=='全部'?'<button class="link" data-us="all">查看全部时间</button>':''
-      const empty=apps?'当前条件下无可归属应用的请求。体验调试不计入应用汇总。':(q.app&&q.app!=='debug'||q.appText)&&!source.some(r=>r.api)?
-        '暂无应用调用记录。关联服务不会产生调用，在线调试只计入「体验调试」。':
-        source.length||q.app||q.service||q.appText||q.serviceText||q.period!==periods[0]?
-        '当前条件下没有调用记录，请调整筛选条件或时间范围。':
-        '暂无本地调用记录。'+(test?`<a class="link" data-target-tab="debug" href="#/service-v3/${encodeURIComponent(test.id)}">前往在线调试 ${icon('arrow')}</a>`:'')
-      if(!body.length)body.push(`<tr><td colspan="${keys.length}" class="empty">${empty}${note}</td></tr>`)
-      const apiOnly=!q.app&&!q.appText&&!view.requests&&rows.some(r=>r.debug&&r.tokens==null)&&rows.some(r=>r.simulated)
-      const hint=apps?'<span>仅统计应用调用，平均耗时只算成功请求。</span>':apiOnly?' <span>调试未上报 Token</span><button type="button" class="link" data-us="api">只看应用调用</button>':''
-      result.innerHTML=`<div class="us-sums">${cards}</div>${switcher}<div class="us-caption"><div>${apps||req?'':`<strong>${by}</strong>`}<span>${when}</span>${hint}</div></div>
-        <div class="us-grid ${req?'us-requests':''}">${table(headers,body)}</div>${footer}`
-      picks.scan(result)
-      if(list.length){
-        exportBtn.disabled=false
-        const fields=req?['id','start','at',...keys.slice(1)]:keys.filter(k=>k!=='open')
-        const filename=(detail?detail.id+'-'+by:'服务调用统计')+(rows.some(r=>r.simulated)?'-含模拟调用':'')
-        download=()=>exportRows(fields.map(k=>k==='id'?titles.id:label(k)),ordered.map(r=>fields.map(k=>raw(r,k))),filename)
-      }
-    }
-    root.addEventListener('focusin',e=>{
-      if(e.target.matches('[data-search]'))showOptions(e.target)
-    })
-    root.addEventListener('focusout',e=>{
-      if(e.target.matches('[data-search]'))closeOptions(e.target)
-    })
-    root.addEventListener('mousedown',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()})
-    root.addEventListener('input',e=>{
-      const input=e.target,k=input.dataset.search
-      if(!k)return
-      q[k]=''
-      q[k+'Text']=input.value
-      showOptions(input)
-      query()
-    })
-    root.addEventListener('keydown',e=>{
-      const input=e.target
-      if(!input.dataset.search)return
-      const list=input.closest('.us-combo').querySelector('.us-options')
-      if(e.key==='Escape'&&!list.hidden){e.preventDefault();return closeOptions(input)}
-      if(e.key==='Enter'){
-        e.preventDefault()
-        const b=list.querySelector('.dv-active')
-        return b&&!list.hidden?selectItem(b):closeOptions(input)
-      }
-      if(!['ArrowDown','ArrowUp'].includes(e.key))return
-      e.preventDefault()
-      if(list.hidden)showOptions(input)
-      const buttons=[...list.children],i=buttons.findIndex(b=>b.classList.contains('dv-active'))
-      if(!buttons.length)return
-      const next=buttons[(i+(e.key==='ArrowDown'?1:i===-1?0:-1)+buttons.length)%buttons.length]
-      buttons.forEach(b=>b.classList.toggle('dv-active',b===next))
-      input.setAttribute('aria-activedescendant',next.id)
-      next.scrollIntoView({block:'nearest'})
-    })
-    root.addEventListener('change',e=>{
-      const {name,value}=e.target
-      if(name==='limit'||name==='status'){
-        view[name]=name==='limit'?Number(value):value
-        view.page=1
-        draw()
-        return
-      }
-      if(!['period','from','to'].includes(name))return
-      now=Date.now()
-      source=snapshot(now)
-      if(name==='period'){
-        if(value==='自定义'){
-          const [a,b]=interval(q,now)
-          q.from=minute(a||now-hour)
-          q.to=minute(b)
-        }
-        q.period=value
-        setDates()
-      }else q[name]=value
-      query()
-    })
-    root.addEventListener('click',e=>{
-      const b=e.target.closest('button,[data-target-tab],[data-search]')
-      if(!b)return
-      if(b.dataset.targetTab){
-        if(detail&&b.dataset.targetTab==='metrics'){
-          const range=interval(q,now)
-          if(!range){e.preventDefault();return toast('请先修正时间范围')}
-          const [from,to]=range.map(minute)
-          const period=['近一小时','近一天','近一周','全部'].includes(q.period)?q.period:'自定义'
-          const matches=q.appText.trim()?match(choices('app'),q.appText):[]
-          const id=q.app||(matches.length===1?matches[0][0]:'')
-          const channel=id==='debug'?'体验调试':id==='api'?'全部 AppCode':id
-          if(q.appText.trim()&&!id)toast('服务指标不支持模糊搜索，已展示全部渠道')
-          metricSelection={id:detail.id,range:period,channel,from,to}
-        }
-        window.serviceDetailTab=b.dataset.targetTab
-        return
-      }
-      if(b.dataset.pick)return selectItem(b)
-      if(b.dataset.search)return showOptions(b)
-      if(b.dataset.sort){
-        view.dir=view.sort===b.dataset.sort?-view.dir:-1
-        view.sort=b.dataset.sort
-        view.page=1
-        draw()
-        resultFocus(b.dataset.sort)
-        return
-      }
-      if(b.dataset.usMode&&b.getAttribute('aria-pressed')==='true')return
-      if(b.dataset.usMode||b.dataset.bucket){
-        const mode=b.dataset.usMode||'requests'
-        Object.assign(view,resetOrder(),mode==='apps'?{apps:true,sort:'at'}:
-          mode==='requests'?{requests:true,bucket:b.dataset.bucket?Number(b.dataset.bucket):null,sort:'at'}:{})
-        return draw()
-      }
-      switch(b.dataset.us){
-        case 'help':return help(b,detail)
-        case 'export':return download?.()
-        case 'api':
-          q.app='api'
-          history.replaceState(history.state,'',href(q))
-          Object.assign(view,resetOrder())
-          return layout()
-        case 'all':
-          q.period='全部'
-          history.replaceState(history.state,'',href(q))
-          Object.assign(view,resetOrder())
-          return layout()
-        case 'reset':
-          for(const k of Object.keys(q))if(k!=='detail')q[k]=''
-          q.period=periods[0]
-          Object.assign(view,resetOrder())
-          now=Date.now()
-          source=snapshot(now)
-          history.replaceState(history.state,'',href(q))
-          return layout()
-        case 'refresh':
-          now=Date.now()
-          source=snapshot(now)
-          setDates()
-          view.page=1
-          draw()
-          return toast('已刷新本地调用记录')
-        case 'prev':view.page--;return draw()
-        case 'next':view.page++;return draw()
-      }
-    })
-    function resultFocus(k){main.querySelector('[data-sort="'+k+'"]')?.focus({preventScroll:true})}
-    layout()
+    callStats.mount(document.querySelector('.us-view'),scope.signal,{snapshot,interval,minute,stamp,href,exportRows})
   }
-  return {page,mount,addMenu,href,dashboard,quantities,called,included,success,appOf,activities,takeSelection,monthsAgo}
+  return {page,mount,addMenu,href,dashboard,quantities,called,included,success,appOf,activities,monthsAgo}
 })()
 
 function statsPage(){

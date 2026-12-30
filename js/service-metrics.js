@@ -95,12 +95,6 @@ const serviceMetrics=(()=>{
       for(const a of db.apps)if(past.has(a.id)||appView.linked(a).some(item=>item.id===s.id))channel.add(new Option(a.name,a.id))
       for(const id of past)if(!appById(id))channel.add(new Option(id,id))
     }
-    const selection=usageView.takeSelection(s)
-    if(selection){
-      if([...channel.options].some(o=>o.value===selection.channel))channel.value=selection.channel
-      range.value=selection.range
-      if(range.value==='自定义'){from.value=selection.from;to.value=selection.to}
-    }
     const picks=deployView.setupPickers(root,box,signal)
     picks.scan(box)
     function refresh(event){
