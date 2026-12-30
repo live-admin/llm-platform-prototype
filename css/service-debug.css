@@ -1,0 +1,35 @@
+.dp-v3 #serviceDebug .dbg-line{
+  grid-template-columns:92px minmax(0,1fr);
+  font-size:var(--font-control);
+}
+.dp-v3 #serviceDebug .dbg-url-ctrls{
+  display:grid;
+  grid-template-columns:minmax(120px,.8fr) 100px minmax(210px,2.4fr) minmax(140px,1fr);
+  gap:var(--space-2);
+}
+.dp-v3 #serviceDebug .dbg-url-ctrls > :is(.input,.select,.dv-trigger){
+  width:100%;
+  min-width:0;
+}
+.dp-v3 #serviceDebug .dbg-url-ctrls .dv-trigger span{
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.dp-v3 #serviceDebug .dbg-textarea{
+  min-height:132px;
+  background:#f8faff;
+  border-color:var(--line);
+}
+.dp-v3 #serviceDebug .dbg-textarea:focus{border-color:var(--blue)}
+.dp-v3 #serviceDebug input:is([type=radio],[type=checkbox]){accent-color:var(--blue)}
+.dp-v3 #serviceDebug .dbg-pane > .btn{align-self:flex-start}
+.dp-v3 #serviceDebug .dbg-disclaimer{
+  color:var(--muted);
+  font-size:var(--font-note);
+  line-height:1.6;
+  margin:0;
+}
+@media (max-width:1100px){
+  .dp-v3 #serviceDebug .dbg-url-ctrls{grid-template-columns:minmax(0,2fr) minmax(140px,1fr)}
+}
