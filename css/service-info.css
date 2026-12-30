@@ -1,0 +1,32 @@
+.dp-service .service-detail-tabs{margin-top:var(--space-4)}
+.di-info .panel-head h2 small,.si-pages,.si-bar{color:var(--muted);font-size:var(--font-control);font-weight:400}
+.di-info .panel-head h2 small{margin-left:var(--space-3)}
+.di-info .panel,.di-info .si-block,.si-instances{min-width:0}
+.di-info .si-block+.si-block,.si-instances{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.si-block h3,.si-instances h3{margin:0 0 var(--space-3);font-size:var(--font-body);color:var(--ink)}
+.si-block .dp-address code{max-width:clamp(108px,10vw,165px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-info .di-facts>div{display:flex;align-items:baseline;gap:var(--space-3)}
+.di-info .di-facts dt{min-width:7em;text-align:right;flex:none}
+.di-info .di-facts dd{margin:0;min-width:0}
+.di-info .di-facts .link{padding:0}
+.di-info .table-wrap,.si-dialog .table-wrap{max-width:100%;overflow:auto}
+.di-info .table-wrap table{min-width:100%;table-layout:auto}
+.di-info .table-wrap th,.si-actions,.si-pages{white-space:nowrap}
+.di-info td.si-empty{text-align:center;padding:var(--space-5);color:var(--muted)}
+.si-actions,.si-pages,.si-bar{display:flex;align-items:center;gap:var(--space-3)}
+.si-pages,.si-bar{flex-wrap:wrap;margin-top:var(--space-3)}
+.si-pages label{margin-right:auto}
+.si-pages .select,.si-bar .select{width:auto;height:32px;padding-top:0;padding-bottom:0}
+.si-bar{margin:0 0 var(--space-3)}
+.si-bar>:first-child{margin-right:auto}
+.si-dialog td{white-space:normal;overflow-wrap:anywhere}
+#modalRoot .modal:has(.si-dialog){width:min(860px,96vw)}
+#modalRoot .modal.si-full{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0}
+.si-console{min-height:42vh;background:#142137;color:#e9f2ff;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:16px;line-height:1.8}
+.si-full .si-console{min-height:calc(100vh - 180px)}
+.di-info :disabled,.si-dialog :disabled{color:var(--muted);cursor:not-allowed;opacity:.65}
+@media(max-width:1170px){.di-info .di-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.di-info .di-facts{grid-template-columns:1fr}}
+.si-block table:has(.dp-address) :is(td,th){white-space:nowrap;padding-inline:10px}
+.si-pages .select{min-width:65px}
+.si-block .di-facts+h3{margin-top:var(--space-4)}

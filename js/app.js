@@ -7,8 +7,8 @@ function demoText(v,fb){const t=String(v==null?'':v).trim();return t||fb}
 function demoNum(v,fb,min,max){const n=Number(v);if(!Number.isFinite(n)||n<min)return fb;return Math.min(max,Math.round(n))}const modelWizardSteps=['基本信息','模型文件','镜像选择','材料上传'];const operationNames=['增量预训练','有监督微调','偏好对齐','模型蒸馏','模型压缩','模型评估','模型部署','模型预览'];
 const CARD_TYPE_OPTIONS=['昇腾 910B-3','Atlas 300I DUO'];
 const roles={vendor:'厂商普通用户',sys:'系统管理员',security:'授权管理员',audit:'安全审计员'};
-const groups=[['工作台',[['dashboard','▦','首页'],['approvals','✓','审核管理']]],['模型管理',[['assets','◧','模型资源管理'],['models','◈','模型上架管理'],['deployments','⇧','部署服务']]],['应用与运营',[['apps','▣','应用接入'],['stats','▥','调用统计']]],['模型调优',[['datasets','▧','数据集管理'],['dev-env','⌘','开发环境'],['train-jobs','⚙','训练任务'],['incremental','↗','增量预训练'],['supervised','▤','有监督微调'],['preference','⇄','偏好对齐'],['distillation','◉','模型蒸馏'],['compression','▱','模型压缩'],['evaluation','▥','模型评估']]],['运营管理',[['vendors','▤','厂商与权限'],['resource-groups','⊞','资源组管理'],['physical-hosts','▦','算力资源管理'],['dicts','◫','字典管理'],['alerts','◔','告警管理'],['audit','◷','审计日志']]]];
-const labels={'physical-hosts':'算力资源管理','dicts':'字典管理','eval-center':'模型评估检测','model-eval':'功能与安全评估','resource-groups':'资源组管理','resource-group':'资源组详情','rg-new':'新建资源组','alerts':'告警管理','alert':'告警事件详情','alert-rule':'查看告警规则','alert-rule-edit':'编辑告警规则','alert-rule-new':'新建告警规则',datasets:'数据集管理',lineage:'模型血缘',experience:'模型预览','exp-config':'模型预览','dev-env':'开发环境','train-jobs':'训练任务',incremental:'增量预训练',supervised:'有监督微调',preference:'偏好对齐',distillation:'模型蒸馏',compression:'模型压缩',evaluation:'模型评估',dashboard:'首页',models:'模型上架管理',model:'模型详情',upload:'新增模型',approvals:'审核管理','review-detail':'审批详情',tasks:'训练任务',task:'任务详情',deployments:'部署服务',service:'服务详情',deploy:'创建部署',apps:'应用接入',app:'应用详情','app-new':'新建应用',stats:'调用统计',vendors:'厂商与权限管理',assets:'模型资源管理',audit:'审计日志'};
+const groups=[['工作台',[['dashboard','▦','首页'],['approvals','✓','审核管理']]],['模型管理',[['assets','◧','模型资源管理'],['models','◈','模型上架管理'],['deployments','⇧','部署服务']]],['应用与运营',[['external-catalog','▤','外部模型目录'],['access-requests','☷','模型申请单'],['apps','▣','应用接入'],['stats','▥','调用统计']]],['模型调优',[['datasets','▧','数据集管理'],['dev-env','⌘','开发环境'],['train-jobs','⚙','训练任务'],['incremental','↗','增量预训练'],['supervised','▤','有监督微调'],['preference','⇄','偏好对齐'],['distillation','◉','模型蒸馏'],['compression','▱','模型压缩'],['evaluation','▥','模型评估']]],['运营管理',[['vendors','▤','厂商与权限'],['resource-groups','⊞','资源组管理'],['physical-hosts','▦','算力资源管理'],['dicts','◫','字典管理'],['alerts','◔','告警管理'],['audit','◷','审计日志']]]];
+const labels={'external-grants':'查询授权','external-catalog':'外部模型目录','access-requests':'模型申请单','physical-hosts':'算力资源管理','dicts':'字典管理','eval-center':'模型评估检测','model-eval':'功能与安全评估','resource-groups':'资源组管理','resource-group':'资源组详情','rg-new':'新建资源组','alerts':'告警管理','alert':'告警事件详情','alert-rule':'查看告警规则','alert-rule-edit':'编辑告警规则','alert-rule-new':'新建告警规则',datasets:'数据集管理',lineage:'模型血缘',experience:'模型预览','exp-config':'模型预览','dev-env':'开发环境','train-jobs':'训练任务',incremental:'增量预训练',supervised:'有监督微调',preference:'偏好对齐',distillation:'模型蒸馏',compression:'模型压缩',evaluation:'模型评估',dashboard:'首页',models:'模型上架管理',model:'模型详情',upload:'新增模型',approvals:'审核管理','review-detail':'审批详情',tasks:'训练任务',task:'任务详情',deployments:'部署服务',service:'服务详情',deploy:'创建部署',apps:'应用接入',app:'应用详情','app-new':'新建应用',stats:'调用统计',vendors:'厂商与权限管理',assets:'模型资源管理',audit:'审计日志'};
 const roleAvatars={vendor:'张',sys:'系',security:'授',audit:'审'};
 const previewParam=new URLSearchParams(location.search).get('role'),previewUnit=previewParam&&previewParam.startsWith('vendor-')?({a:'A厂商',b:'B厂商',c:'C厂商'}[previewParam.split('-')[1]]||null):null,previewRole=previewParam&&previewParam.startsWith('vendor-')?'vendor':previewParam,allowedRoles=['vendor','sys','security','audit'];let role=(previewRole&&allowedRoles.includes(previewRole)?previewRole:localStorage.getItem('llm-demo-role'))||'vendor';if(!allowedRoles.includes(role))role='vendor';if(previewUnit)db.unit=previewUnit;if(previewRole&&allowedRoles.includes(previewRole))localStorage.setItem('llm-demo-role',role);let currentRoute=parseRoute();let filter='';let statsFilter={q:'',app:''};let toastTimer;
 function notFoundPage(){return `${head('页面不存在','该链接可能已失效，或当前角色无权访问。')}<div class="callout">请从左侧导航重新进入，或返回<a href="#/dashboard">首页</a>。</div>`}
@@ -28,7 +28,7 @@ function parseRoute(){
   return {page:route?route[1]:key,id:id?decodeURIComponent(id):null,modern:!!route,variant:route?'v3':undefined}
 }
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function own(items){return items.filter(x=>x.owner===db.unit)}function visibleUnitsFor(unit,scope){return [unit,...(db.dataShares||[]).filter(x=>x.to===unit&&x.scope===scope&&x.enabled).map(x=>x.from)]}function visibleUnits(scope){return visibleUnitsFor(db.unit,scope)}function canViewModel(m){if(!m)return false;if(role!=='vendor')return true;return m.owner===db.unit||(visibleUnitsFor(db.unit,'模型目录').includes(m.owner)&&m.status==='已上架')}function appLinkedServices(a){if(!a)return [];if(a.serviceScope==='all'&&a.status!=='已停用'){return db.deployments.filter(s=>s.status==='运行中')}return (a.services||[]).map(service).filter(Boolean)}function visibleItems(items,scope){return items.filter(x=>x.owner===db.unit||(visibleUnits(scope).includes(x.owner)&&(scope!=='模型目录'||x.status==='已上架')&&(scope!=='部署服务'||x.status==='运行中')))}function model(id){return db.models.find(x=>x.id===id)}function appById(id){return db.apps.find(x=>x.id===id)}function service(id){return db.deployments.find(x=>x.id===id)}function modelHasRunningDeployment(m){return !!m&&db.deployments.some(s=>s.model===m.id&&s.status==='运行中')}function bumpVersion(v){const m=String(v||'v1.0.0').match(/^v?(\d+)\.(\d+)\.(\d+)/);return m?`v${m[1]}.${m[2]}.${Number(m[3])+1}`:'v1.0.0'}function taskCapability(type){return {'微调':'finetune','有监督微调':'finetune','增量预训练':'pretrain','偏好对齐':'preference','模型蒸馏':'distill','压缩':'compress','评估':'evaluate'}[type]||'finetune'}function modelSupportsTask(m,type){return !!m&&!!m[taskCapability(type)]}function taskModelsFor(type){return own(db.models).filter(m=>['已上架','待部署','草稿'].includes(m.status)&&modelSupportsTask(m,type))}function taskModelOptions(type){return taskModelsFor(type).map(m=>`<option value="${m.id}">${esc(m.name)} ${m.version}</option>`).join('')}function finishTask(id){const t=db.tasks.find(x=>x.id===id);if(!t){toast('任务不存在');return}if(role!=='vendor'||t.owner!==db.unit){toast('此操作仅限任务所属厂商');return}if(t.status==='已完成'){toast('任务已完成');return}t.status='已完成';t.progress=100;t.finished=new Date().toLocaleString('zh-CN',{hour12:false});addLog('完成任务',`${t.name} ${t.id}`);saveDB();render();toast('任务已完成，可生成模型新版本')}function makeVersion(id){const t=db.tasks.find(x=>x.id===id);if(!t){toast('任务不存在');return}if(role!=='vendor'||t.owner!==db.unit){toast('此操作仅限任务所属厂商');return}if(t.status!=='已完成'){toast('任务完成后才能生成新版本');return}if(t.type==='评估'){toast('评估任务只输出评估报告，不生成模型版本');return}if(t.outputModel&&model(t.outputModel)){go('model/'+t.outputModel);return}const parent=model(t.model);if(!parent){toast('来源模型不存在');return}const version=bumpVersion(parent.version),newId='M-'+Date.now().toString().slice(-6);const copy=JSON.parse(JSON.stringify(parent));copy.id=newId;copy.version=version;copy.status='草稿';copy.owner=db.unit;copy.parent=parent.id;copy.source='模型调优';copy.created=new Date().toISOString().slice(0,10);copy.updated=copy.created;copy.listedAt='';copy.attachments=[];copy.flow=[];copy.leaderNote='';copy.leaderReviewedAt='';copy.intro=parent.intro||parent.desc||'';copy.desc=parent.desc||'';copy.file=parent.file||'demo-model.bin';copy.config=JSON.parse(JSON.stringify(parent.config||{}));db.models.unshift(copy);t.outputModel=newId;t.updated=copy.created;addLog('生成模型新版本',`${copy.name} ${version}`);saveDB();go('model/'+newId);toast(`已生成新版本 ${version}，请补充材料后提交上架`)}function statusBadge(s){let c=['已上架','运行中','已接入','已完成','已复核通过','互斥通过','无兼任','已授权','导入成功'].includes(s)?'':(['系统管理员审核中','授权审批中','授权管理员审核','下架审核中','导入中','运行中','待接入授权','待评估','待复核','已暂停','待授权复核','转出审核中'].includes(s)?'warn':['草稿','待部署','待系统管理员审核'].includes(s)?'info':['已退回','驳回','失败','已下架','已驳回','已停用'].includes(s)?'red':'gray');return `<span class="badge ${c}">${esc(s)}</span>`}
+function own(items){return items.filter(x=>x.owner===db.unit)}function visibleUnitsFor(unit,scope){return [unit,...(db.dataShares||[]).filter(x=>x.to===unit&&x.scope===scope&&x.enabled).map(x=>x.from)]}function visibleUnits(scope){return visibleUnitsFor(db.unit,scope)}function canViewModel(m){if(!m)return false;if(role!=='vendor')return true;return m.owner===db.unit||(visibleUnitsFor(db.unit,'模型目录').includes(m.owner)&&m.status==='已上架')}function appLinkedServices(a){if(!a)return [];if(a.serviceScope==='all'&&a.status!=='已停用'){return db.deployments.filter(s=>s.status==='运行中')}return (a.services||[]).map(service).filter(Boolean)}function visibleItems(items,scope){return items.filter(x=>x.owner===db.unit||(visibleUnits(scope).includes(x.owner)&&(scope!=='模型目录'||x.status==='已上架')&&(scope!=='部署服务'||x.status==='运行中')))}function model(id){return db.models.find(x=>x.id===id)}function appById(id){return db.apps.find(x=>x.id===id)}function service(id){return db.deployments.find(x=>x.id===id)}function modelHasRunningDeployment(m){return !!m&&db.deployments.some(s=>s.model===m.id&&s.status==='运行中')}function bumpVersion(v){const m=String(v||'v1.0.0').match(/^v?(\d+)\.(\d+)\.(\d+)/);return m?`v${m[1]}.${m[2]}.${Number(m[3])+1}`:'v1.0.0'}function taskCapability(type){return {'微调':'finetune','有监督微调':'finetune','增量预训练':'pretrain','偏好对齐':'preference','模型蒸馏':'distill','压缩':'compress','评估':'evaluate'}[type]||'finetune'}function modelSupportsTask(m,type){return !!m&&!!m[taskCapability(type)]}function taskModelsFor(type){return own(db.models).filter(m=>['已上架','待部署','草稿'].includes(m.status)&&modelSupportsTask(m,type))}function taskModelOptions(type){return taskModelsFor(type).map(m=>`<option value="${m.id}">${esc(m.name)} ${m.version}</option>`).join('')}function finishTask(id){const t=db.tasks.find(x=>x.id===id);if(!t){toast('任务不存在');return}if(role!=='vendor'||t.owner!==db.unit){toast('此操作仅限任务所属厂商');return}if(t.status==='已完成'){toast('任务已完成');return}t.status='已完成';t.progress=100;t.finished=new Date().toLocaleString('zh-CN',{hour12:false});addLog('完成任务',`${t.name} ${t.id}`);saveDB();render();toast('任务已完成，可生成模型新版本')}function makeVersion(id){const t=db.tasks.find(x=>x.id===id);if(!t){toast('任务不存在');return}if(role!=='vendor'||t.owner!==db.unit){toast('此操作仅限任务所属厂商');return}if(t.status!=='已完成'){toast('任务完成后才能生成新版本');return}if(t.type==='评估'){toast('评估任务只输出评估报告，不生成模型版本');return}if(t.outputModel&&model(t.outputModel)){go('model/'+t.outputModel);return}const parent=model(t.model);if(!parent){toast('来源模型不存在');return}const version=bumpVersion(parent.version),newId='M-'+Date.now().toString().slice(-6);const copy=JSON.parse(JSON.stringify(parent));copy.id=newId;copy.version=version;copy.status='草稿';copy.owner=db.unit;copy.parent=parent.id;copy.source='模型调优';copy.created=new Date().toISOString().slice(0,10);copy.updated=copy.created;copy.listedAt='';copy.attachments=[];copy.flow=[];copy.leaderNote='';copy.leaderReviewedAt='';copy.intro=parent.intro||parent.desc||'';copy.desc=parent.desc||'';copy.file=parent.file||'demo-model.bin';copy.config=JSON.parse(JSON.stringify(parent.config||{}));db.models.unshift(copy);t.outputModel=newId;t.updated=copy.created;addLog('生成模型新版本',`${copy.name} ${version}`);saveDB();go('model/'+newId);toast(`已生成新版本 ${version}，请补充材料后提交上架`)}function statusBadge(s){let c=['已办结','已上架','运行中','已接入','已完成','已复核通过','互斥通过','无兼任','已授权','导入成功'].includes(s)?'':(['处理中','系统管理员审核中','授权审批中','授权管理员审核','下架审核中','导入中','未关联服务','审核中','部分运行中','重试中','待接入授权','待评估','待复核','已暂停','待授权复核','转出审核中'].includes(s)?'warn':['待处理','草稿','待部署','待系统管理员审核'].includes(s)?'info':['已拒绝','退回补充','已退回','驳回','失败','已下架','已驳回','已停用','已禁用'].includes(s)?'red':'gray');return `<span class="badge ${c}">${esc(s)}</span>`}
 function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
 function addLog(action,target){db.logs=db.logs||[];db.logs.unshift({time:new Date().toLocaleString('zh-CN',{hour12:false}),actor:role==='vendor'?db.unit+'用户':roles[role]||'用户',actorRole:roles[role]||'用户',action,target,result:'已完成'});db.logs=db.logs.slice(0,500)}
 function openModal(title,content){const root=document.querySelector('#modalRoot');if(!root)return;root.innerHTML=`<div class="modal-backdrop" data-modal-backdrop><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="btn small" data-action="close-modal" aria-label="关闭">×</button></div><div class="modal-content">${content}</div></section></div>`;decorateHelp(root);root.onclick=e=>{if(e.target.matches('[data-modal-backdrop]')||e.target.closest('[data-action="close-modal"]')){e.preventDefault();e.stopPropagation();closeModal()}};root.onsubmit=e=>{if(e.target.id==='appServicesForm'){e.preventDefault();e.stopPropagation();handleAppServicesSubmit(e.target)}}}
@@ -41,7 +41,7 @@ function go(path){
   }
   location.hash='#/'+deployPath(path)
 }
-function can(id){if(role==='sys')return ['dashboard','approvals','review','review-detail','vendors','physical-hosts','dicts','eval-center','model-eval','resource-groups','resource-group','rg-new','alerts','alert','alert-rule','alert-rule-edit','alert-rule-new','audit','stats','models','model','experience','exp-config','deployments','service','apps','app','app-new','assets'].includes(id);if(role==='security')return ['dashboard','approvals','review','review-detail','physical-hosts'].includes(id);if(role==='audit')return ['dashboard','audit'].includes(id);const routes={'resource-group':'resource-groups',models:'models',model:'models',lineage:'models',experience:'models','exp-config':'models',upload:'models',datasets:'datasets',tasks:'tasks',task:'tasks','task-new':'tasks','dev-env':'tasks','train-jobs':'tasks',incremental:'tasks',supervised:'tasks',preference:'tasks',distillation:'tasks',compression:'tasks',evaluation:'tasks',deployments:'deployments',service:'deployments',deploy:'deployments','deploy-new':'deployments',apps:'apps',app:'apps','app-new':'apps',stats:'stats'};const mapped=routes[id]||id;if(role==='vendor'&&['apps','stats'].includes(mapped))return false;const grants=(db.vendorRoles||[]).find(x=>x.vendor===db.unit&&x.role==='厂商普通用户')?.menus||['models','datasets','tasks','deployments','assets'];return ['dashboard',...grants].includes(mapped)||(mapped==='datasets'&&grants.includes('tasks'))}
+function can(id){if(id==='external-catalog'||id==='external-grants')return role==='sys';if(id==='access-requests')return role==='sys'||role==='security';if(role==='sys')return ['dashboard','approvals','review','review-detail','vendors','physical-hosts','dicts','eval-center','model-eval','resource-groups','resource-group','rg-new','alerts','alert','alert-rule','alert-rule-edit','alert-rule-new','audit','stats','models','model','experience','deployments','service','apps','app','app-new','assets'].includes(id);if(role==='security')return ['dashboard','approvals','review','review-detail','physical-hosts'].includes(id);if(role==='audit')return ['dashboard','audit'].includes(id);const routes={'resource-group':'resource-groups',models:'models',model:'models',lineage:'models',experience:'models','exp-config':'models',upload:'models',datasets:'datasets',tasks:'tasks',task:'tasks','task-new':'tasks','dev-env':'tasks','train-jobs':'tasks',incremental:'tasks',supervised:'tasks',preference:'tasks',distillation:'tasks',compression:'tasks',evaluation:'tasks',deployments:'deployments',service:'deployments',deploy:'deployments','deploy-new':'deployments',apps:'apps',app:'apps','app-new':'apps',stats:'stats'};const mapped=routes[id]||id;if(role==='vendor'&&['apps','stats'].includes(mapped))return false;const grants=(db.vendorRoles||[]).find(x=>x.vendor===db.unit&&x.role==='厂商普通用户')?.menus||['models','datasets','tasks','deployments','assets'];return ['dashboard',...grants].includes(mapped)||(mapped==='datasets'&&grants.includes('tasks'))}
 function renderNav(){const root=document.querySelector('#nav');root.innerHTML=groups.map(([g,items])=>{if(g==='模型调优'&&!db.ui?.showTuningMenus)return '';const links=items.filter(x=>can(x[0])&&x[0]!=='physical-hosts');if(!links.length)return '';return `<div class="nav-group"><div class="nav-label">${g}</div>${links.map(([id,icon,text])=>`<a href="#/${id}" class="nav-link ${(currentRoute.page===id||(id==='train-jobs'&&currentRoute.page==='tasks'))?'active':''}"><span class="nav-icon">${icon}</span><span class="nav-text">${id==='dashboard'?(role==='sys'?'系统管理首页':role==='security'?'授权管理首页':role==='audit'?'安全审计工作台':'首页'):text}</span>${id==='approvals'&&['sys','security'].includes(role)?(()=>{const n=db.models.filter(x=>x.status===(role==='sys'?'系统管理员审核中':'授权审批中')).length+(db.adminRequests||[]).filter(x=>x.approver===role&&x.status==='待复核'&&x.requestRole!==role).length;return n?`<span class="nav-count" title="待你处理的审批事项">${n}</span>`:''})():''}</a>`).join('')}</div>`}).join('');deployView.addMenu();appView.addMenu();usageView.addMenu();const toggle=document.querySelector('#tuningMenuToggle');if(toggle){toggle.textContent=db.ui?.showTuningMenus?'关闭模型调优菜单':'显示模型调优菜单';toggle.setAttribute('aria-pressed',String(!!db.ui?.showTuningMenus))}}
 /* ===== 工作台布局组件 ===== */
 const wbSparkData=[[1,1,2,2,2,3,3,4,4,4,5,5],[1,3,2,5,4,4,6,5,7,6,7,8],[2,5,3,6,4,8,6,7,5,7,9,8],[3,4,6,4,7,6,4,6,5,8,7,9]];
@@ -96,7 +96,7 @@ function todoPanel(){
   const rows=myTodos(),link={vendor:'models',sys:'audit',security:'approvals',audit:'audit'}[role]||'dashboard',label={vendor:'查看我的模型',sys:'查看审计记录',security:'查看全部审核',audit:'查看审计日志'}[role]||'查看';
   const ops=r=>{
     if(r.kind==='model'||r.kind==='task')return `<button class="link" data-action="${r.kind}" data-id="${r.id}">${r.kind==='model'?(r.state==='已退回'?'修改并提交':'继续处理'):'查看任务'}</button>`;
-    if(r.kind==='triad')return `<button class="btn small primary" data-triad="approve" data-id="${r.id}">批准</button> <button class="btn small danger" data-triad="reject" data-id="${r.id}">拒绝</button>`;
+    if(r.kind==='triad')return `<button class="btn small danger" data-triad="reject" data-id="${r.id}">驳回</button> <button class="btn small primary" data-triad="approve" data-id="${r.id}">同意</button>`;
     if(r.kind==='review')return `<button class="btn small primary" data-action="review" data-id="${r.id}">去审核</button>`;
     return `<a class="link" href="#/${link}">查看审计日志</a>`;
   };
@@ -201,7 +201,13 @@ function dashboard(){
 }
 
 function flowCards(items,title='操作指引'){return `<details class="flow-section" open><summary><b>${esc(title)}</b><span class="flow-fold-tip">点击展开 / 收起</span></summary><div class="flow-cards">${items.map((x,i)=>`<div class="flow-card"><span class="flow-no">0${i+1}</span><b>${esc(x[0])}</b><p>${esc(x[1])}</p></div>`).join('')}</div></details>`}
-function modelCanPreview(m){return m?.status==='已上架'&&modelHasRunningDeployment(m)&&canViewModel(m)&&can('experience')}
+function servicePreviewOpen(s){
+ return s.status==='运行中'&&s.config?.previewExp?.enabled===true
+}
+function modelCanPreview(m){
+ return m?.status==='已上架'&&canViewModel(m)&&can('experience')&&
+   db.deployments.some(s=>s.model===m.id&&servicePreviewOpen(s)&&(role!=='vendor'||visibleItems([s],'部署服务').length))
+}
 function modelCard(m){const mayPreview=modelCanPreview(m),mayDeploy=role==='vendor'&&m.owner===db.unit&&canCreateDeployment(m);return `<article class="model-card"><div class="model-card-top"><div class="model-card-icon">◈</div>${statusBadge(modelStatusForDisplay(m))}</div><h3>${esc(m.name)}</h3><p class="model-card-desc">${esc(m.desc||'暂无模型用途描述')}</p><div class="model-card-meta"><span>${esc(m.type)}</span><span>${esc(m.version)}</span></div><div class="model-card-meta"><span>厂商：${esc(m.owner)}</span><span>${esc(m.network||'模型网络待补充')}</span></div><div class="model-card-tags">${(m.tags||[]).slice(0,3).map(t=>`<span class="badge gray">${esc(t)}</span>`).join('')}${m.preview?'<span class="badge info">支持预览</span>':''}</div><div class="model-card-actions"><button class="btn soft" data-action="model" data-id="${m.id}">查看详情</button>${mayPreview?`<button class="btn primary" data-action="preview-model" data-id="${m.id}">预览</button>`:''}${mayDeploy?`<button class="btn primary" data-action="route-deploy-new" data-id="${m.id}">厂商部署</button>`:''}${m.status==='已退回'&&role==='vendor'?`<button class="btn" data-action="update-model-docs" data-id="${m.id}">补充附件并提交</button>`:''}${role==='sys'&&m.status==='已上架'?(modelDelistPending(m.id)?`<button class="btn soft" data-action="withdraw-delist" data-id="${m.id}">撤销下架</button>`:`<button class="btn danger" data-action="delist-model" data-id="${m.id}">下架</button>`):''}</div></article>`}
 function renderModelCards(items){return items.length?`<div class="model-cards">${items.map(modelCard).join('')}</div>`:'<div class="empty">没有找到符合条件的模型。</div>'}
 function listedModels(){return role==='vendor'?db.models.filter(canViewModel):db.models}
@@ -612,10 +618,10 @@ function approvalsPage(){
   const history=db.models.filter(m=>['待部署','已上架','已退回'].includes(m.status));
   const admins=(db.adminRequests||[]).filter(r=>r.approver===role&&r.status==='待复核'&&r.requestRole!==role);
   const adminDone=(db.adminRequests||[]).filter(r=>r.approver===role&&['已复核通过','已驳回','已撤回'].includes(r.status));
-  const sub=role==='sys'?'系统管理员审核模型上架申请，核验申请材料、模型资料与镜像部署规格，通过后提交授权管理员审批。':role==='security'?'授权管理员在此确认模型上架授权，并处理应用接入、权限变更等事项；确认后交由厂商部署，退回则直接进入厂商提交人待办。':'查看全部审批申请与流转记录。';
-  const waitRows=waiting.map(m=>tr([m.name,m.version,m.owner,m.updated,statusBadge(m.status),`<button class="link" data-action="review" data-id="${m.id}">去审核</button>`])).concat(admins.map(r=>tr([r.accessV3?`<button type="button" class="link" data-triad="view" data-id="${esc(r.id)}" title="查看申请">${esc(r.summary)}</button>`:r.summary,r.kind,r.requester||'',r.created||'',statusBadge(r.status),`<button class="btn small primary" data-triad="approve" data-id="${r.id}">批准</button> <button class="btn small danger" data-triad="reject" data-id="${r.id}">拒绝</button>`])));
-  const doneRows=history.map(m=>tr([m.name,m.version,statusBadge(m.status),m.updated,`<span class="muted">${(m.flow||[]).length} 个节点</span>`,`<button class="link" data-action="review-detail" data-id="${m.id}">审批详情</button>`])).concat(adminDone.map(r=>tr([r.summary,r.kind,statusBadge(r.status),r.reviewedAt||r.created||'','<span class="muted">管理审批</span>',`<span class="muted">${r.status==='已撤回'?'申请人已撤回':'已办结'}</span>`])));
-  return `${head('审核管理',sub)}<div class="banner">审批顺序：厂商提交申请材料 → 系统管理员审核 → 授权管理员确认上架 → 厂商部署 → 开放模型预览。应用接入与高风险权限变更等授权事项也在本页处理，审批意见和每次流转都会保留。</div>${panel('待我处理',table(['事项','类型/版本','来源','申请时间','当前环节','操作'],waitRows,'当前没有待处理申请。'))}${panel('我已处理',table(['事项','类型/版本','状态','更新时间','流程跟踪','操作'],doneRows,'当前没有已处理申请。'))}`
+  const sub=role==='sys'?'系统管理员审核模型上架和服务启停申请，同意后交由授权管理员复核。':role==='security'?'授权管理员复核模型上架、服务启停、应用接入及权限变更申请。':'查看全部审批申请与流转记录。';
+  const waitRows=waiting.map(m=>tr([m.name,m.version,m.owner,m.updated,statusBadge(m.status),`<button class="link" data-action="review" data-id="${m.id}">去审核</button>`])).concat(admins.map(r=>tr([r.accessV3||r.payload?.serviceChange?`<button type="button" class="link" data-triad="view" data-id="${esc(r.id)}" title="查看申请">${esc(r.summary)}</button>`:r.summary,r.kind,r.requester||'',r.created||'',statusBadge(r.status),`<button class="btn small danger" data-triad="reject" data-id="${r.id}">驳回</button> <button class="btn small primary" data-triad="approve" data-id="${r.id}">同意</button>`])));
+  const doneRows=history.map(m=>tr([m.name,m.version,statusBadge(m.status),m.updated,`<span class="muted">${(m.flow||[]).length} 个节点</span>`,`<button class="link" data-action="review-detail" data-id="${m.id}">审批详情</button>`])).concat(adminDone.map(r=>tr([esc(r.summary),r.kind,statusBadge(r.status),r.reviewedAt||r.created||'',r.payload?.serviceChange?`<button class="link" data-triad="view" data-id="${esc(r.id)}">审批详情</button>`:'<span class="muted">管理审批</span>',`<span class="muted">${r.status==='已撤回'?'申请人已撤回':'已办结'}</span>`])));
+  return `${head('审核管理',sub)}${panel('待我处理',table(['事项','类型/版本','来源','申请时间','当前环节','操作'],waitRows,'当前没有待处理申请。'))}${panel('我已处理',table(['事项','类型/版本','状态','更新时间','流程跟踪','操作'],doneRows,'当前没有已处理申请。'))}`
 }
 
 /* 审核页 4 个页签：基本信息 / 模型权重文件 / 镜像文件 / 上架审核材料 */
@@ -665,7 +671,7 @@ function reviewPage(m){
   const quotaField=role==='sys'?panel('批复算力资源',`<div class="quota-field"><label for="approvedQuota">批复配额 <em>*</em></label><div class="quota-input-wrap"><input id="approvedQuota" class="input" type="number" min="0" step="1" placeholder="请输入非负整数" value="${m.approvedQuota!=null?esc(String(m.approvedQuota)):''}"><span class="quota-unit">卡</span></div><small class="field-help">请输入非负整数</small></div>`):'';
   const quotaCompare=role==='security'?panel('算力资源批复',quotaCompareBlock(m)):'';
   const sysNote=role==='security'&&m.leaderNote?panel('系统管理员审核意见',`<div class="callout">${esc(m.leaderNote)}<small class="review-time">${esc(m.leaderReviewedAt||'')}</small></div>`):'';
-  return `${head(m.name,`模型编号 ${m.id} · 所属厂商 ${m.owner}`,actions)}<div class="banner">本次审核核验申请材料、模型资料与镜像部署规格；系统管理员批复算力资源后，授权管理员核对「申请算力资源 → 批复算力资源」并确认上架。</div><div class="review-sections">${reviewSections(m)}${quotaCompare}${sysNote}${quotaField}${panel('本次审核意见',`<label class="field"><span>填写处理意见 <em>*</em></span><textarea id="reviewNote" class="textarea" placeholder="请说明附件核验情况、问题项或审批依据" required></textarea></label><div class="toolbar-end"><button class="btn" data-action="route-approvals">取消</button><button class="btn danger" data-action="reject" data-id="${m.id}">退回修改</button><button class="btn primary" data-action="approve" data-id="${m.id}">${role==='sys'?'系统管理员审核通过':'确认上架'}</button></div>`)}</div>`;
+  return `${head(m.name,`模型编号 ${m.id} · 所属厂商 ${m.owner}`,actions)}<div class="banner">本次审核核验申请材料、模型资料与镜像部署规格；系统管理员批复算力资源后，授权管理员核对「申请算力资源 → 批复算力资源」并确认上架。</div><div class="review-sections">${reviewSections(m)}${quotaCompare}${sysNote}${quotaField}${panel('本次审核意见',`<label class="field"><span>填写处理意见 <em>*</em></span><textarea id="reviewNote" class="textarea" placeholder="请说明附件核验情况、问题项或审批依据" required></textarea></label><div class="toolbar-end"><button class="btn" data-action="route-approvals">取消</button><button class="btn danger" data-action="reject" data-id="${m.id}">驳回</button><button class="btn primary" data-action="approve" data-id="${m.id}">同意</button></div>`)}</div>`;
 }
 function reviewDetailPage(m){
  if(!m)return `${head('申请不存在','')}${btn('返回审核管理','route-approvals','soft')}`;
@@ -749,35 +755,30 @@ const deployView = (() => {
   function address(s){
     return s.endpoint?`<div class="dp-address"><code title="${esc(s.endpoint)}">${esc(s.endpoint)}</code><button type="button" title="复制调用地址" aria-label="复制调用地址" data-dp-copy>${icon('copy')}</button></div>`:'—'
   }
-  // 列表和详情共用同一套启停判断。手动暂停不会改变模型的上架状态。
+  // 列表和详情共用启停判断，停止服务不改变模型的上架状态。
   function serviceControl(s){
-    if(s.status==='已阻断')return {reason:'服务已阻断，暂不能启动。'}
-    if(['已暂停','启动失败'].includes(s.status)){
-      const reason=serviceStartRestriction(s)
-      if(reason)return {reason}
-    }
     if(role!=='vendor'||s.owner!==db.unit)return {}
-    if(s.status==='运行中')return {label:'暂停'}
-    if(s.status==='已暂停')return {label:'启动'}
-    if(s.status==='启动失败')return {label:'重试'}
-    return {}
+    const req=serviceReviews.pending(s.id)
+    return req?{pending:req.payload.serviceChange.action+'审核中'}:serviceReviews.control(s)
   }
   function listAddress(s){
     const routes=accessRows(s.config||{})
     if(s.status!=='运行中'||!routes.length)return address(s)
-    const urls=new Set(routes.flatMap(a=>[a.internalAddress,a.externalAddress]).filter(url=>url&&url!=='—'))
-    if(!urls.size&&!routes.some(a=>a.containerPath||a.containerAddress))return address(s)
-    const label=urls.size>1?`查看全部 ${urls.size} 个调用地址`:routes.length>1?`查看 ${routes.length} 种访问方式`:'查看地址详情'
-    return `${s.endpoint?address(s):''}<button class="link dp-all-addresses" type="button" data-di="call" aria-haspopup="dialog">${label}</button>`
+    const hasAddress=routes.some(a=>[a.internalAddress,a.externalAddress,a.containerAddress,a.containerPath].some(present))
+    if(!hasAddress)return address(s)
+    return `${s.endpoint?address(s):''}<button class="link dp-all-addresses" type="button" data-di="call" aria-haspopup="dialog">查看调用地址</button>`
   }
   function row(s){
-    const {label,reason}=serviceControl(s)
+    const {label,reason,pending}=serviceControl(s)
     const m=model(s.model),apps=db.apps.filter(a=>appView.linked(a).some(x=>x.id===s.id)).length
-    const control=label?`<button type="button" class="link" data-action="toggle-service" data-id="${esc(s.id)}">${label}</button>`:''
+    const control=pending?`<span class="readonly">${pending}</span>`:label?`<button type="button" class="link" data-action="toggle-service" data-id="${esc(s.id)}">${label}</button>`:''
     const config=canConfigurePreview(s,m)?`<a class="link" href="#/exp-config/${encodeURIComponent(m.id)}/deployments-v3/${encodeURIComponent(s.id)}">预览配置</a>`:''
     const actions=control+previewLink(s,m,'deployments-v3')+config
+    const c=s.config||{},image=c.imageName||imageById(c.image)?.name
+    const meta=[m?.version,s.owner,image&&'推理镜像 '+image+(c.imageVersion?':'+c.imageVersion:'')]
+      .filter(Boolean).map(v=>`<span>${esc(v)}</span>`).join('<i></i>')
     return tr([
-      `<div class="dp-svc"><span class="dp-symbol">${icon('cube')}</span><div><button type="button" class="dp-name" title="查看服务详情" data-action="service-detail" data-id="${esc(s.id)}">${esc(s.name)}</button><small>${esc(m?.version||'—')}<i></i>${esc(s.owner)}<i></i>${esc(s.env||'—')}环境</small></div></div>`,
+      `<div class="dp-svc"><span class="dp-symbol">${icon('cube')}</span><div><a class="dp-name" href="#/service-v3/${encodeURIComponent(s.id)}" data-id="${esc(s.id)}">${esc(s.name)}</a><small>${meta}</small></div></div>`,
       state(s.status),running(s),apps,listAddress(s),
       actions?`<div class="dp-actions">${actions}</div>`:`<span class="muted" title="${esc(reason||'暂无可用操作')}">—</span>`
     ])
@@ -790,19 +791,21 @@ const deployView = (() => {
     return head('部署服务',hint,add)+guide()+`<div class="wb-listcard dp-list">
       <div class="dp-tools"><div class="wb-tabs">${nav}</div>
       <div class="wb-find">${icon('search')}<input type="search" placeholder="搜索服务名称、模型或单位" aria-label="搜索服务名称、模型或单位"></div></div>
-      <div class="dp-results">${table(['服务名称','状态','运行实例数','关联应用','调用地址','操作'],services.map(row),'暂无部署服务')}</div>
+      <div class="dp-results">${table(['服务名称','服务状态','运行实例数','关联应用','调用地址','操作'],services.map(row),'暂无部署服务')}</div>
       <div class="empty dp-none" hidden>没有符合条件的服务 <button type="button" class="link" data-dp-reset>重置筛选</button></div>
       <div class="dp-count" aria-live="polite">共 ${services.length} 条</div></div>`
   }
   function mountList(root){
     const find=root.querySelector('input[type=search]'),tabs=[...root.querySelectorAll('[data-dp-tab]')]
     const rows=[...root.querySelectorAll('tbody tr')].map(el=>{
-      const s=service(el.querySelector('.dp-name').dataset.id)
+      const link=el.querySelector('.dp-name'),s=service(link.dataset.id)
+      link.onclick=()=>{window.serviceDetailTab='info'}
       const call=el.querySelector('[data-di="call"]')
       if(call)call.onclick=()=>showDetailPanel(s,call)
       return {el,s,search:[s.name,model(s.model)?.name,s.owner].join(' ').toLowerCase()}
     })
-    let selected=currentRoute.id==='running'?1:0
+    const runningTab=tabs.findIndex(t=>t.firstChild.textContent==='运行中')
+    let selected=currentRoute.id==='running'?runningTab:0
     function filterRows(){
       const q=find.value.trim().toLowerCase(),tab=tabs[selected]
       tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===tab)))
@@ -821,7 +824,7 @@ const deployView = (() => {
     function selectTab(i){
       selected=i
       // 从工作台带入的运行中筛选在切换页签或重置后失效。
-      if(i!==1&&currentRoute.id==='running'){
+      if(i!==runningTab&&currentRoute.id==='running'){
         history.replaceState(history.state,'','#/deployments-v3')
         currentRoute.id=null
       }
@@ -975,7 +978,7 @@ const deployView = (() => {
         ],
         Object.entries(advanced).flatMap(([key,items])=>items.map(([heading,body,note])=>[heading,body,note,advancedNames[key]])),
         [
-          ['如何体验模型？','服务运行后，在服务列表或详情点击「预览」即可在线问答。默认无需自定义接口或创建业务应用。','请勿填写真实密钥。'],
+          ['如何体验模型？','开启预览并启动服务后，在服务列表或详情点击「预览」即可问答。','请勿填写真实密钥。'],
           ['modelName 填什么？','若页面要求填写，请用推理服务配置文件里的模型名称。它会覆盖请求体中的 model 字段。'],
           ['如何选择流式输出方式？','对照响应样例。每段只返回新增文字时选增量式，每段都包含前文时选叠加式。'],
           ['可调参数怎么填？','只开启接口支持的参数。默认值应在取值范围内，并符合最小间隔要求。']
@@ -1965,16 +1968,7 @@ const deployView = (() => {
         if(details&&!details.hidden)details.open=true
       },true)
     })
-    if(preview){
-      preview.querySelector('.mx-panel-head-right .muted').remove()
-      const mount=get('deployExpMount')
-      const fold=document.createElement('details')
-      fold.className='dv-preview-fold df-fold'
-      fold.innerHTML='<summary>自定义预览接口与参数</summary>'
-      mount.before(fold)
-      fold.insertAdjacentHTML('beforebegin','<small class="field-help">默认问答无需 AppCode。自定义接口仅用于本次新建的服务。</small>')
-      fold.append(mount)
-    }
+    if(preview)preview.querySelector('.mx-panel-head-right .muted').remove()
     const nav=root.querySelector('.dp-index')
     nav.querySelector('h2').textContent='配置进度'
     const summary=root.querySelector('.dp-summary')
@@ -2080,13 +2074,9 @@ const deployView = (() => {
           flag(el,el.dataset.locate||(label?'检查'+label:el===command?'填写启动命令':el.name==='codeMount'?'检查映射目录':'检查字段取值'))
         }
       }
-      if(preview){
-        const fold=preview.querySelector('.dv-preview-fold')
-        fold.hidden=!get('deployExpToggle').checked
-        if(!fold.hidden){
-          for(const el of fold.querySelectorAll('[data-exp-field="url"],[data-exp-field="appCode"],[data-exp-field="modelName"]')){
-            if(!el.value.trim())flag(el,'模型预览 · '+({url:'调用服务地址',appCode:'AppCode',modelName:'modelName'})[el.dataset.expField])
-          }
+      if(preview&&get('deployExpToggle').checked){
+        for(const el of preview.querySelectorAll('[data-exp-field="url"],[data-exp-field="appCode"],[data-exp-field="modelName"]')){
+          if(!el.value.trim())flag(el,'模型预览 · '+({url:'调用服务地址',appCode:'AppCode',modelName:'modelName'})[el.dataset.expField])
         }
       }
       for(const fold of base.querySelectorAll('details')){
@@ -2173,7 +2163,6 @@ const deployView = (() => {
     window.addEventListener('change',e=>{
       if(!form.contains(e.target)&&!e.target.matches('[data-exp-param-on],[name^=exp],[data-exp-field]'))return
       if(['deployMode','workload','imageVersion'].includes(e.target.name))refreshCards()
-      if(e.target.id==='deployExpToggle'&&e.target.checked)preview.querySelector('details').open=true
       review()
     },{signal})
     window.addEventListener('input',e=>{
@@ -2218,14 +2207,8 @@ const deployView = (() => {
   }
   const present=v=>v!=null&&v!==''
   const value=v=>present(v)?esc(v):'—'
-  const unit=(v,u)=>present(v)?v+' '+u:'—'
   function facts(items,columns=''){
     return `<dl class="di-facts ${columns}">${items.map(([key,text])=>`<div><dt>${key}</dt><dd>${value(text)}</dd></div>`).join('')}</dl>`
-  }
-  function fold(title,summary,body){
-    const label=`<b>${title}</b><span>${value(summary)}</span>`
-    return body?`<details class="di-fold"><summary>${label}${icon('down')}</summary><div>${body}</div></details>`:
-      `<div class="di-static">${label}</div>`
   }
   function accessRows(c){
     if(Array.isArray(c.access))return c.access
@@ -2240,125 +2223,18 @@ const deployView = (() => {
         ${endpoint('容器内完整地址',local)}${endpoint('集群内调用地址',a.internalAddress)}${endpoint('集群外调用地址',a.externalAddress)}</section>`
     }).join('')
   }
-  function baseInfo(c,shared){
-    const env=c.env||String(c.envVars||'').split(/\r?\n/).filter(Boolean).map(line=>{
-      const [envKey,...rest]=line.split('=')
-      return {envKey,envValue:rest.join('=')}
-    })
-    const code=c.code||(c.codeConfig?[{codePath:c.codeConfig,codeMount:c.codeMount,codePerm:c.codeReadOnly?'只读':'读写'}]:[])
-    const count=(rows,source)=>rows.length?rows.length+' 项':source!=null?'未配置':'未记录'
-    const mask=(key,v)=>(shared||/token|secret|password|passwd|密钥|凭据|appcode|key$|authorization/i.test(key))?'••••••':value(v)
-    const paths=[['工作空间',c.workspace],['模型配置',c.modelMode],['模型挂载路径',c.mountPath],['模型读写权限',c.mountPerm]].filter(([,v])=>present(v))
-    return (paths.length?facts(paths):'')+
-      (c.startCommand||c.command?`<div class="di-command">启动命令<pre>${value(c.startCommand||c.command)}</pre></div>`:fold('启动命令','未记录'))+
-      fold('服务访问方式',count(accessRows(c),c.access),accessBody(c))+
-      fold('环境变量',count(env,c.env??c.envVars),env.length&&table(['变量名','变量值'],env.map(a=>tr([value(a.envKey),mask(a.envKey,a.envValue)]))))+
-      fold('代码配置',count(code,c.code??c.codeConfig),code.length&&table(['存储路径','容器内部目录','读写权限'],code.map(a=>tr([value(a.codePath),value(a.codeMount),value(a.codePerm)]))))
-  }
-  function advancedInfo(c){
-    const h=c.health||{},files=c.files||[],hosts=c.hostPath||[]
-    const mode=c.rateLimit||c.rateType
-    const rate=mode&&mode!=='不限流'&&c.rateValue?(mode.includes('QPS')?'每实例 '+c.rateValue+' QPS':'每副本 '+c.rateValue+' 并发'):mode
-    const audit=c.contentSafety?'审核'+c.contentSafety:''
-    const groups=[['start','启动','startupCheck'],['ready','就绪','readinessCheck'],['alive','存活','livenessCheck']]
-    const enabled=groups.filter(([key,,legacy])=>h[key]||(c[legacy]&&!['关闭','无健康检查'].includes(c[legacy])))
-    const probes=enabled.map(([key,name,legacy])=>{
-      const p=h[key+'Policy']||{},type=h[key+'Type']||c[legacy]||''
-      const target=h[key+'Param']
-      const how=type.includes('命令')||type.includes('进程')?'容器命令':type.startsWith('HTTP')?'HTTP 请求':type.startsWith('TCP')?'TCP 端口':type
-      const items=[['检查方式',how],[how==='容器命令'?'检查命令':'容器端口',target]]
-      if(p.Path)items.push(['请求路径',p.Path])
-      if(p.headers?.length)items.push(['请求头名称',p.headers.join('、')])
-      for(const [field,label] of Object.entries({Delay:'运行多久后检查',Interval:'检查间隔',Timeout:'单次超时',Healthy:'连续成功',Unhealthy:'连续失败'})){
-        if(present(p[field]))items.push([label,unit(p[field],['Healthy','Unhealthy'].includes(field)?'次':'秒')])
-      }
-      return `<h3>${name}检测</h3>`+facts(items)
-    }).join('')
-    const runtime=[['控制台类型',c.consoleType],['自动重启',c.autoRestart],['停止超时',unit(c.stopTimeout,'秒')],['用户 UID',c.uid],['文件系统组',c.gid],['主机时区',c.timezone],['挂载主机时区',c.mountTimezone],['主机地址',c.mountTimezone==='是'?c.timezone:c.hostAddress]]
-    let container=runtime.some(([,v])=>present(v)&&v!=='—')?facts(runtime):''
-    if(hosts.length)container+=table(['主机地址','配置文件'],hosts.map(a=>tr([value(a.hostAddress),value(a.hostConfig)])))
-    if(files.length)container+=table(['配置类型','配置名','容器映射文件','只读'],files.map(a=>tr([a.configType,a.configName,a.configPath,a.configReadOnly].map(value))))
-    const scaling=c.rules?.length?table(['优先级','重复周期','执行时间','目标实例数'],c.rules.map((a,i)=>
-      tr([i+1,value([a.scheduleCycle,a.scheduleCycle==='每周'?a.scheduleWeek:a.scheduleCycle==='每月'?a.scheduleDay:''].filter(Boolean).join(' ')),value(a.scheduleTime),value(a.scheduleInstances)]))):
-      c.metrics?.length?facts([...c.metrics.map(a=>[esc(a.scaleMetric),a.metricThreshold+'%']),['最小实例数',c.minInstances],['最大实例数',c.maxInstances],['扩容观察期',unit(c.scaleUpWindow,'秒')],['缩容观察期',unit(c.scaleDownWindow,'秒')]]):''
-    const update=present(c.partition)||c.maxSurge?facts([present(c.partition)?['分区值',c.partition]:['最大溢出实例数',c.maxSurge],['最大不可用实例数',c.maxUnavailable]]):''
-    const limits=[rate,audit,c.businessType].filter(Boolean).join(' · ')
-    return fold(advancedNames.limits,limits||'未记录',limits&&facts([['请求限流',rate],['内容安全审核',c.contentSafety],['业务类型',c.businessType]]))+
-      fold(advancedNames.runtime,[c.autoRestart&&'自动重启'+c.autoRestart,files.length&&files.length+' 个配置文件',hosts.length&&hosts.length+' 条映射'].filter(Boolean).join(' · ')||(container?'查看配置':'未记录'),container)+
-      fold(advancedNames.health,enabled.length?enabled.map(([,n])=>n).join('、')+'检测已开启':c.health?'未开启':'未记录',probes)+
-      fold(advancedNames.scale,c.scalingType||c.autoscaling||'未记录',scaling)+fold(advancedNames.roll,c.rollingUpdate||'未记录',update)
-  }
   // 老演示数据仅有实例数。模拟行只提供定位标识，不推断节点、健康或重启次数。
-  // 原版的三条实例示例只有固定钟点，与按请求编号对账的流水分开标明。
-  const exampleLogs=()=>sampleLogs.map(([time,level,instance,message])=>({time:time.replace('今天','示例'),level,instance,message}))
   function instances(s){
-    if(s.status!=='运行中')return []
+    if(!['运行中','部分运行中','更新中'].includes(s.status))return []
     if(Array.isArray(s.instanceList))return s.instanceList
     return Array.from({length:running(s)},(_,i)=>{
       const name=instanceName(i)
-      const logs=s.id==='S-2001'?exampleLogs().filter(r=>r.instance===name):[]
-      return {name,status:'运行中',demo:true,logs}
+      return serviceDemo.instance(s,i)||{name,status:'运行中',demo:true,logs:[]}
     })
-  }
-  function resourceInfo(s,c){
-    const group=rgById(s.rg),list=instances(s)
-    const card=c.gpuType==='CPU'||group?.type==='CPU'?'无':[c.gpuType,unit(c.gpuCount,'张')].filter(x=>x&&x!=='—').join(' · ')
-    const specs=facts([['资源组',group?.name||c.resourceGroup],['资源组类型',group?.rgType],['单实例加速卡',card],['单实例 CPU',unit(c.cpu,'核')],['单实例内存',unit(c.memory,'GB')]].filter(([,v])=>present(v)&&v!=='—'),c.cpu||c.memory?'di-spec':'')
-    const demo=list[0]?.demo
-    const rows=list.map((item,i)=>{
-      const action=(k,t)=>`<button class="link" type="button" data-di="${k}" data-index="${i}" aria-label="${value(item.name)} 的${t}">${t}</button>`
-      const tools=`<div class="dp-actions">${action('logs','日志')}${action('events','事件')}</div>`
-      return tr([value(item.name),item.status?state(item.status):'—',value(item.node),value(item.gpu),value(item.restartCount),value(item.created),tools])
-    })
-    return specs+`<h3 class="di-ins">实例列表<small>${demo?'演示实例 · ':''}运行 ${running(s)} / 期望 ${value(s.instances)} 个</small></h3>`+
-      table(['实例名称','实例状态','节点','加速卡','重启次数','创建时间','操作'],rows,'暂无实例')
   }
   function previewLink(s,m,from='service-v3'){
-    if(s.status!=='运行中'||!modelCanPreview(m))return ''
+    if(!servicePreviewOpen(s)||!modelCanPreview(m))return ''
     return `<a class="link di-preview" href="#/experience/${encodeURIComponent(m.id)}/${from}/${encodeURIComponent(s.id)}">预览</a>`
-  }
-  function information(s,m,linked,shared){
-    const c=s.config||{},n=s.inferName||{},owner=role==='vendor'&&!shared
-    const pair=(label,key,name,version,action='')=>`<div class="di-pair"><span class="dp-symbol">${icon(key)}</span><div><span>${label}</span><strong>${value(name)}${version?`<small>${esc(version)}</small>`:''}</strong></div>${action}</div>`
-    const control=owner?`<button class="btn" type="button" data-di="edit">编辑配置</button><button class="btn" type="button" data-action="toggle-service" data-id="${esc(s.id)}">暂停</button>`:
-      role==='sys'?'<button class="btn" type="button" data-di="rename">修改推理服务名称</button>':''
-    const deployment=[['服务类型',c.serviceType],['部署方式',c.deployMode],['工作负载类型',c.workload]].filter(([,v])=>present(v))
-    const identity=[['系统部署流水号',s.serial||n.serial],['应用系统名称',n.appSystem]]
-    const primary=deployment.length?deployment:identity
-    const more=[...(deployment.length?identity:[]),['申请名称',n.applyName],['自定义后缀',n.custom],['服务创建人',c.createdBy],['更新时间',s.updated],['镜像类型',c.imageType||c.frameworkType],['镜像文件描述',c.imageDesc||c.imageFileDesc],['备注',c.remark]].filter(([,v])=>present(v))
-    const basic=`<div class="di-pairs">${pair('模型','cube',m?.name,m?.version,previewLink(s,m))}${pair('推理镜像','layers',c.imageName||c.imageFile||c.framework,c.imageVersion)}</div>`+
-      facts([...primary,['创建时间',s.created]],'di-basic')+
-      (more.length?`<details class="di-more"><summary>更多信息 ${icon('down')}</summary>${facts(more)}</details>`:'')
-    const section=(i,name,body,actions='')=>panel(icon(sectionIcons[i]||'layers')+name,body,
-      `<div class="di-tools">${actions}<button type="button" class="link dv-help" data-di="help" data-index="${i}" aria-label="${name}说明">${icon('info')}配置说明</button></div>`)
-    const apps=role==='sys'?panel(icon('layers')+'已关联业务系统应用',table(['应用名称','创建人','状态','操作'],linked.map(a=>tr([
-      `<a class="link" href="#/app-v3/${encodeURIComponent(a.id)}">${esc(a.name)}</a>`,value(a.createdBy),statusBadge(appView.status(a)),
-      `<a class="link" href="${esc(usageView.href({detail:s.id,app:a.id,period:'今日'}))}">查看调用明细</a>`
-    ])),'暂无关联应用')):''
-    return `<div class="di-info">${section(0,'服务基本信息',basic,control)}${section(1,'资源部署信息',resourceInfo(s,c))}${section(2,'基础服务配置',baseInfo(c,role==='vendor'&&shared))}${section(3,'高级服务配置',advancedInfo(c))}${apps}</div>`
-  }
-  function detailHelp(index){
-    const topics=[
-      [['模型与推理镜像','模型版本决定推理内容，镜像版本决定运行环境。这里展示部署时绑定的版本。'],
-       ['部署方式与工作负载','标准部署下每个副本运行一个实例，分布式部署由多个实例协作。Deployment 适用于无状态应用，StatefulSet 为实例保留固定标识。'],
-       ['名称组成','服务名称由部署流水号、申请名称、应用系统名称及可选后缀组成。厂商不能直接修改名称。']],
-      [['实例规格','加速卡、CPU 和内存按单实例展示。实际启动数与期望数不一致时，先查看对应实例的事件。'],
-       ['日志和事件','日志记录程序输出，事件记录调度、拉取镜像和启动等过程。点击实例行内的入口，只查看该实例。']],
-      [['服务访问方式','容器端口是程序监听的端口，暴露端口供调用方访问。按调用方所在网络选择集群内或集群外地址。'],
-       ['工作空间与挂载路径','启动命令在工作空间内执行。模型、代码和数据集要使用映射后的容器内路径。']],
-      [['请求限流与安全审核','单实例 QPS 限制每秒请求数，单副本并发限制同时处理的请求数。安全审核按业务类型检查内容。'],
-       ['容器运行与配置文件','核对启动身份、自动重启和文件挂载。配置文件只展示名称、路径和权限。'],
-       ['健康检查','启动检测判断初始化是否完成，就绪检测判断能否接收流量，存活检测判断是否需要重启。'],
-       ['自动扩缩容与滚动更新','扩缩容决定何时调整实例数量，滚动更新决定如何分批替换实例。']]
-    ]
-    return `<div class="dv-guide"><div class="dv-glossary">${topics[index].map(([t,n],i)=>`<details ${i?'':'open'}><summary>${t}${icon('down')}</summary><p>${n}</p></details>`).join('')}</div></div>`
-  }
-  function inspectInstance(s,item,logs){
-    const records=logs?item.logs:item.events
-    const rows=(records||[]).map(r=>tr((logs?[r.time,r.level,r.message]:[r.time,r.type,r.reason,r.message]).map(value)))
-    return `<div class="dv-guide di-instance"><div class="di-instance-id">${icon('server')}<b>${value(item.name)}</b>${item.status?state(item.status):''}</div>
-      <span>${item.demo?'演示实例 · ':''}${esc(s.name)}</span>
-      ${table(logs?['时间','级别','日志内容']:['更新时间','类型','事件原因','事件信息'],rows,item.demo?'当前演示实例没有'+(logs?'日志':'事件')+'记录':'暂无'+(logs?'日志':'事件'))}</div>`
   }
   function editLimits(s,modal){
     const form=modal.querySelector('form'),e=form.elements,c=s.config||{}
@@ -2382,6 +2258,7 @@ const deployView = (() => {
       e.rateValue.dataset.touched='1'
       sync()
       if(!form.checkValidity()){e.rateValue.focus();return}
+      serviceInfo.beforeEdit(s)
       Object.assign(s.config||(s.config={}),{rateLimit:e.rateType.value,rateType:e.rateType.value,
         rateValue:e.rateValue.disabled?'':e.rateValue.value,businessType:e.businessType.value})
       record(s,'编辑服务配置')
@@ -2406,19 +2283,16 @@ const deployView = (() => {
     })
   }
   function showDetailPanel(s,trigger){
-    const {di,index}=trigger.dataset
+    const {di}=trigger.dataset
     const c=s.config||{}
     let title,body
     if(di==='call'){
       if(s.status!=='运行中')return
-      title='调用地址'
+      title=currentRoute.page==='service'?'调用信息':'调用地址'
       body=`<div class="di-calls">
         ${s.endpoint?`<div class="di-url"><span>服务路径</span>${address(s)}</div>`:''}
         ${accessRows(c).length?'<p>请按调用方所在网络选择地址。容器内地址仅供核对端口和路径。</p>':''}
         ${accessBody(c)||'<div class="empty">尚未配置服务访问方式</div>'}</div>`
-    }else if(di==='help'){
-      title=trigger.getAttribute('aria-label')
-      body=detailHelp(index)
     }else if(di==='edit'){
       if(role!=='vendor'||s.owner!==db.unit)return
       title='编辑配置'
@@ -2428,12 +2302,7 @@ const deployView = (() => {
     }else if(di==='rename'){
       if(role!=='sys')return
       openInferNameModal(s)
-    }else{
-      const item=instances(s)[index]
-      if(!item)return
-      title=di==='logs'?'实例日志':'实例事件'
-      body=inspectInstance(s,item,di==='logs')
-    }
+    }else return
     if(di!=='rename')openModal(title,body)
     const modal=document.querySelector('#modalRoot .modal')
     if(di==='rename')bindDialogPickers(modal.querySelector('form'),modal)
@@ -2450,8 +2319,10 @@ const deployView = (() => {
   }
   // 按服务记录本地发生的事件。资源配额不等于实际利用率，调试请求正文和凭据不进入监控。
   function running(s){
-    if(s.status!=='运行中')return 0
-    return Number(s.readyInstances??s.instances)||0
+    if(!['运行中','部分运行中','更新中'].includes(s.status))return 0
+    if(s.readyInstances!=null)return Number(s.readyInstances)
+    if(s.instanceList)return s.instanceList.filter(item=>item.status==='运行中').length
+    return s.status==='部分运行中'?'—':Number(s.instances)||0
   }
   function record(s,action,response,actor=role==='vendor'?db.unit+'用户':roles[role]){
     const at=Date.now()
@@ -2470,198 +2341,12 @@ const deployView = (() => {
       path:a.externalAddress||a.internalAddress||a.containerPath||s.endpoint||''
     }))
   }
-  function serviceRecords(s){
-    const shared=role==='vendor'&&s.owner!==db.unit
-    const events=usageView.activities().get(s.id).reverse().map(r=>({
-      time:stamp(r.at),level:r.status>=500?'错误':'信息',instance:'服务级',
-      message:r.action||[shared&&usageView.appOf(r)?'应用调用':r.simulated?'模拟调用 · '+(appById(r.appId)?.name||r.appId):r.channel,'HTTP '+r.status,Number.isFinite(r.ms)&&r.ms>=0?r.ms+' ms':'—',r.requestId].filter(Boolean).join(' · ')
-    }))
-    if(s.id==='S-2001')events.push(...exampleLogs())
-    for(const item of s.instanceList||[])for(const row of item.logs||[])events.push({...row,instance:item.name})
-    return events
-  }
-  function operationRows(s){
-    return (s.activity||[]).filter(x=>x.action).reverse().map(x=>
-      tr([stamp(x.at),value(x.actor),value(x.action),'已记录']))
-  }
-  function logsPanel(){
-    return panel('服务日志',`<div class="di-filters" data-di-logs>
-      <select class="select" aria-label="实例" name="instance"><option>全部实例</option></select>
-      <select class="select" aria-label="日志级别" name="level">${dfOptions(['全部级别','信息','警告','错误'])}</select>
-      <input type="search" class="input" placeholder="搜索日志关键词" aria-label="日志关键词">
-      <button type="button" class="btn">查询</button></div><div class="di-results"></div>`)
-  }
-  function mountLogs(s,box){
-    const rows=serviceRecords(s)
-    const [target,level]=box.querySelectorAll('select'),search=box.querySelector('input')
-    const names=new Set([...instances(s).map(i=>i.name),...rows.map(r=>r.instance)])
-    target.innerHTML=['全部实例',...names].map(n=>`<option>${value(n)}</option>`).join('')
-    function refresh(){
-      const items=rows.filter(r=>(!target.selectedIndex||target.value===r.instance)&&
-        (!level.selectedIndex||level.value===r.level)&&r.message.toLowerCase().includes(search.value.trim().toLowerCase()))
-      box.nextElementSibling.innerHTML=table(['时间','级别','实例','日志内容'],items.map(r=>tr([r.time,r.level,r.instance,r.message].map(value))),rows.length?'没有符合条件的日志':'当前服务暂无日志')
-    }
-    box.oninput=box.onchange=box.querySelector('.btn').onclick=refresh
-    refresh()
-  }
-  function metricsPanel(){
-    const select=(name,title,items)=>`<select class="select" aria-label="${title}" name="${name}">${dfOptions(items)}</select>`
-    return panel('服务指标详情',`<div class="di-filters" data-di-metrics>
-      ${select('range','时间范围',['近一小时','近一天','近一周','全部','自定义'])}
-      ${select('dimension','统计维度',['按服务','按实例'])}
-      ${select('channel','调用渠道',['全部渠道','体验调试','全部 AppCode'])}
-      ${select('instance','实例',['全部实例'])}
-      ${select('card','加速卡',['全部加速卡'])}
-      <button type="button" class="btn">刷新</button>
-      <div class="di-dates" hidden><input class="input" type="datetime-local" aria-label="开始时间">至<input class="input" type="datetime-local" aria-label="结束时间"></div>
-      </div><div class="di-period" role="status"></div><div class="di-breakdown"></div><div class="di-charts"></div>`,
-      role==='sys'?'<a class="link" data-usage-link>查看调用统计</a>':'<span class="muted">仅统计本地演示记录</span>')
-  }
-  // 稀疏时间序列只画有依据的点。状态变化沿用前值，计数和耗时不补造采样。
-  function plot(points,start,end,step=false){
-    if(!points.length)return ''
-    const max=Math.max(...points.map(x=>x[1]))||1
-    const x=t=>Math.round(54+440*(t-start)/Math.max(1,end-start))
-    const y=v=>Math.round(102-84*v/max)
-    const path=points.map(([t,v],i)=>`${i?(step?'H':'L'):'M'}${x(t)}${step&&i?'V':' '}${y(v)}`).join('')
-    const label=t=>stamp(t).slice(end-start>=86400000?5:11,end-start<60000?19:16)
-    return `<svg class="di-plot" viewBox="0 0 510 132" aria-label="从 ${stamp(start)} 到 ${stamp(end)}">
-      <path class="di-grid" d="M54 18H494 M54 60H494 M54 102H494"/>
-      <text x="48" y="22" text-anchor="end">${+max.toFixed(4)}</text><text x="48" y="106" text-anchor="end">0</text>
-      <text x="54" y="126">${label(start)}</text><text x="494" y="126" text-anchor="end">${label(end)}</text>
-      <path class="di-curve" d="${path}"/>
-      ${points.map(([t,v,tip])=>`<circle cx="${x(t)}" cy="${y(v)}" r="3"><title>${stamp(t)} · ${+v.toFixed(4)}${tip?' · '+esc(tip):''}</title></circle>`).join('')}</svg>`
-  }
-  function mountMetrics(s,box){
-    const [range,dimension,channel,instance,card]=box.querySelectorAll('select')
-    const [from,to]=box.querySelectorAll('input'),dates=from.parentNode
-    const hint=box.nextElementSibling,detail=hint.nextElementSibling,grid=detail.nextElementSibling
-    const cfg=s.config||{},rg=rgById(s.rg)
-    const cpu=rg?.type==='CPU'||cfg.gpuType==='CPU'
-    let history=usageView.activities().get(s.id)
-    const maxCount=Math.max(running(s),...history.map(r=>r.count||0))
-    const names=Array.from({length:Math.max(maxCount,s.instanceList?.length||0)},(_,i)=>s.instanceList?.[i]?.name||instanceName(i))
-    for(const name of names)instance.add(new Option(name,name))
-    const pastApps=new Set(role==='sys'?history.filter(usageView.called).map(usageView.appOf).filter(Boolean):[])
-    if(role!=='vendor'||s.owner===db.unit)for(const app of db.apps.filter(a=>pastApps.has(a.id)||appView.linked(a).some(item=>item.id===s.id)))channel.add(new Option(app.name,app.id))
-    for(const id of pastApps)if(!appById(id))channel.add(new Option(id,id))
-    // 不用设备型号或申请卡数拼接实际卡号。
-    const cards=[...new Set((s.instanceList||[]).flatMap(i=>i.gpu?String(i.gpu).split(','):[]))]
-    for(const name of cards)card.add(new Option(name,name))
-    card.disabled=!cards.length
-    const local=t=>stamp(t).slice(0,16).replace(' ','T')
-    const created=s.createdAt||Date.parse(s.created?.replace(' ','T'))||history[0]?.at||Date.now()
-    const selection=usageView.takeSelection(s)
-    if(selection){
-      if(selection.channel&&[...channel.options].some(o=>o.value===selection.channel))channel.value=selection.channel
-      range.value=selection.range
-      if(range.value==='自定义'){
-        dates.dataset.ready='1'
-        from.value=selection.from
-        to.value=selection.to
-      }
-      for(const control of [channel,range])control.dispatchEvent(new Event('change',{bubbles:true}))
-    }
-    function refresh(event){
-      const now=Date.now(),custom=range.value==='自定义',byInstance=dimension.value==='按实例'
-      if(event)history=usageView.activities(now).get(s.id)
-      const visibility=(control,show)=>{control.disabled=!show||(control===card&&!cards.length);control.nextElementSibling.hidden=!show}
-      visibility(channel,!byInstance)
-      visibility(instance,byInstance)
-      visibility(card,byInstance&&!cpu)
-      dates.hidden=!custom
-      const earliest=usageView.monthsAgo(now,3)
-      from.min=to.min=local(earliest)
-      from.max=to.max=local(now)
-      if(!dates.dataset.ready&&custom){from.value=local(now-3600000);to.value=local(now);dates.dataset.ready='1'}
-      const start=custom?Date.parse(from.value):range.value==='全部'?created:now-[1,24,168][range.selectedIndex]*3600000
-      const end=custom?Math.min(now,Date.parse(to.value)+59999):now
-      const link=box.closest('.panel').querySelector('[data-usage-link]')
-      if(link)link.href=usageView.href({service:s.id,period:range.value,from:custom?from.value:'',to:custom?to.value:'',
-        app:byInstance?'':['','debug','api'][channel.selectedIndex]??channel.value})
-      const expanded=detail.querySelector('details')?.open
-      detail.replaceChildren()
-      grid.replaceChildren()
-      if(!Number.isFinite(start+end)||start>end||custom&&(Date.parse(from.value)>=Date.parse(to.value)||!from.validity.valid||!to.validity.valid)){
-        if(link)link.removeAttribute('href')
-        hint.textContent='请选择近三个月内的有效时间范围，结束时间须晚于开始时间。'
-        return
-      }
-      const calls=history.filter(r=>r.at>=start&&r.at<=end&&usageView.called(r))
-      if(!byInstance){
-        const rows=calls.filter(r=>!channel.selectedIndex||(channel.selectedIndex===1?r.channel==='体验调试':
-          channel.selectedIndex===2?r.channel==='全部 AppCode'||usageView.appOf(r):usageView.appOf(r)===channel.value))
-        const body=table(['时间','请求编号','渠道','状态码','响应时间'],rows.reverse().map(r=>
-          tr([stamp(r.at),value(r.requestId),value(role==='vendor'&&s.owner!==db.unit&&usageView.appOf(r)?'应用调用':appById(usageView.appOf(r))?.name||usageView.appOf(r)||r.channel),value(r.status),value(Number.isFinite(r.ms)&&r.ms>=0?unit(r.ms,'ms'):null)])),'所选渠道暂无调用记录')
-        detail.innerHTML=fold('服务调用明细',channel.selectedOptions[0].text+' · '+rows.length+' 次',body)
-        detail.firstElementChild.open=!!expanded
-      }
-      const instanceNo=byInstance?instance.selectedIndex:0
-      const count=n=>instanceNo?Number(n>=instanceNo):n
-      const changes=history.filter(r=>r.action&&Number.isFinite(r.count)&&r.at<=end)
-      const prior=changes.filter(r=>r.at<=start).at(-1)
-      const points=changes.filter(r=>r.at>start).map(r=>[r.at,count(r.count)])
-      if(prior)points.unshift([start,count(prior.count)])
-      if(end===now)points.push([now,count(running(s))])
-      else if(points.length)points.push([end,points.at(-1)[1]])
-      hint.textContent=stamp(start)+' 至 '+stamp(end)+(calls.some(r=>r.simulated)?' · 含模拟调用':'')+(byInstance?' · 调用和响应按整个服务统计':' · 渠道只筛选调用明细')
-      const tile=(title,unit,label,body,empty='暂无监控数据')=>`<section class="di-tile"><h3>${esc(title)}<small>${esc(unit)}</small><b>${esc(label)}</b></h3>${body||`<p>${empty}</p>`}</section>`
-      const buckets=new Map()
-      for(const r of calls){
-        const at=Math.floor(r.at/15000)*15000
-        if(!buckets.has(at))buckets.set(at,[])
-        buckets.get(at).push(r)
-      }
-      const rt=calls.map(r=>r.ms).filter(v=>Number.isFinite(v)&&v>=0).sort((a,b)=>a-b)
-      const byStatus=list=>[1,2,3,4,5].map(n=>list.filter(c=>Math.floor(c.status/100)===n).length)
-      const codes=byStatus(calls)
-      const noCalls='所选范围暂无调用记录'
-      const chips=items=>`<dl class="di-totals">${items.map(([name,num])=>`<div><dt>${name}</dt><dd>${num}</dd></div>`).join('')}</dl>`
-      // 每 30 秒取最近 60 秒的有效调用，末尾补当前窗口。
-      const windows=new Map()
-      for(const r of calls){
-        if(!usageView.included(r)||+r.status===404)continue
-        const next=Math.ceil(r.at/30000)*30000
-        for(const t of new Set([Math.min(next,end),Math.min(next+30000,end)])){
-          if(!windows.has(t))windows.set(t,[])
-          windows.get(t).push(r)
-        }
-      }
-      const summarize=(map,seconds)=>[...map].map(([t,list])=>{
-        const breakdown=byStatus(list).map((n,i)=>n?`${i+1}xx ${+(n/seconds).toFixed(4)}`:'').filter(Boolean)
-        // 调用量标在桶内最后一次请求上，避免短时间范围内看起来早于实例启动。
-        const at=map===buckets?list.at(-1).at:t
-        return [at,list.length/seconds,breakdown.join(' · ')]
-      })
-      const series=summarize(buckets,1),qps=summarize(windows,60)
-      const result=[
-        tile('运行实例数','个',points.length?'期末 '+points.at(-1)[1]:'',plot(points,start,end,true),'所选范围暂无实例记录'),
-        tile('服务调用量','次 / 15 秒',calls.length?'合计 '+calls.length:'',plot(series,start,end),noCalls),
-        tile('QPS 情况','次/秒 · 60 秒均值',qps.length?'峰值 '+(+Math.max(...qps.map(x=>x[1])).toFixed(4)):'',plot(qps,start,end),noCalls),
-        tile('服务响应情况','次',calls.length?'合计 '+calls.length:'',calls.length&&chips(codes.map((v,i)=>[(i+1)+'xx',v])),noCalls),
-        tile('网络流量','入 / 出 · B/s','',''),
-        tile('RT 响应时间','ms',rt.length?'平均 '+(rt.reduce((a,b)=>a+b,0)/rt.length).toFixed(1):'',rt.length&&chips([10,20,50,90].map(n=>['TP'+n,rt[Math.ceil(n*rt.length/100)-1]])),noCalls),
-        tile('CPU 使用情况','核 / %','',''),tile('内存使用情况','MB / %','','')
-      ]
-      if(!cpu){
-        const chip=/昇腾|NPU|Atlas/i.test(cfg.gpuType)?'NPU':/GPU|NVIDIA/i.test(cfg.gpuType)?'GPU':'加速卡'
-        for(const [name,unit] of [['平均使用率','%'],['显存平均使用量','MB'],['显存平均使用率','%']])result.push(tile(chip+' '+name,unit,'',''))
-      }
-      grid.innerHTML=result.join('')
-    }
-    box.onchange=box.querySelector('.btn').onclick=refresh
-    refresh()
-  }
-
   function decorateDetail(root){
     const svc=service(currentRoute.id)
     if(!svc)return
-    const filters=root.querySelector('.di-filters')
-    if(filters){
-      setupPickers(root,filters).scan(filters)
-      if(filters.hasAttribute('data-di-logs'))mountLogs(svc,filters)
-      else mountMetrics(svc,filters)
-    }
+    const tab=root.querySelector('.service-detail-tabs .active')?.dataset.serviceTab
+    const section={info:serviceInfo,metrics:serviceMetrics,logs:serviceLogs,ops:serviceOps}[tab]
+    section?.mount(svc,root,scope.signal)
     if(root.querySelector('#serviceDebug')){
       const picks=setupPickers(root,root)
       const scan=()=>picks.scan(root.querySelector('#serviceDebug'))
@@ -2670,33 +2355,41 @@ const deployView = (() => {
     }
     const title=root.querySelector('h1')
     title.insertAdjacentHTML('beforebegin',backToServices())
-    title.insertAdjacentHTML('afterend',state(svc.status))
-    const {label,reason}=serviceControl(svc)
+    title.insertAdjacentHTML('afterend',state(svc.status)+(svc.detailDemo?'<small class="muted si-sample">演示数据</small>':''))
+    const {label,reason,pending}=serviceControl(svc)
     for(const button of root.querySelectorAll('[data-action="toggle-service"]')){
+      if(pending){button.outerHTML=`<span class="readonly">${pending}</span>`;continue}
       if(!label){button.remove();continue}
       button.textContent=label
-      button.classList.toggle('danger',label==='暂停')
+      button.classList.toggle('danger',label==='停止')
     }
-    if(svc.status!=='运行中')root.querySelector('[data-service-action="restart"]')?.remove()
-    const tabs=root.querySelector('.service-detail-tabs')
     title.parentElement.querySelector('p')?.remove()
-    tabs.insertAdjacentHTML('beforebegin',`<div class="dp-line"><span>服务编号 <b>${value(svc.id)}</b></span><span>所属单位 <b>${value(svc.owner)}</b></span><span>环境 <b>${value(svc.env)}</b></span><span>运行 / 期望实例 <b>${running(svc)} / ${value(svc.instances)}</b></span></div>`)
     root.addEventListener('click',event=>{
       const button=event.target.closest('[data-di]')
       if(button)showDetailPanel(svc,button)
     })
-    const line=root.querySelector('.dp-line')
-    if(reason)line.insertAdjacentHTML('beforeend',`<span>${esc(reason)}</span>`)
-    root.querySelectorAll(':scope > .panel > .panel-head h2').forEach((h,i)=>h.insertAdjacentHTML('afterbegin',icon(sectionIcons[i]||'layers')))
+    if(reason&&tab==='info'){
+      const note=document.createElement('span')
+      note.className='muted'
+      note.textContent=reason
+      root.querySelector('.di-tools')?.append(note)
+    }
   }
   // 原版和 V3 共用一个本地库。旧标签切换角色或菜单也会保存整库，
   // 因此同步其他标签刚保存的部署及其依赖，不切换当前身份，不重置未提交的表单。
   window.addEventListener('storage',event=>{
     if(event.storageArea!==localStorage||event.key!==DB_KEY||!event.newValue)return
     let saved
-    try{saved=JSON.parse(event.newValue)}catch{return}
+    try{saved=JSON.parse(localStorage.getItem(DB_KEY))}catch{return}
     if(!Array.isArray(saved?.deployments))return
-    const services=saved.deployments.filter(s=>s.createdAt||s.activity?.length)
+    normalizeServiceStates(saved.deployments)
+    fillDeploymentExamples(saved.deployments)
+    serviceDemo.fill(saved.deployments)
+    const services=saved.deployments.filter(s=>s.createdAt||s.activity?.length||expStored(s))
+    const changed=services.filter(s=>{
+      const old=service(s.id)
+      return !old||old.status!==s.status||expStored(old)?.enabled!==expStored(s)?.enabled
+    })
     if(!services.length)return appView.sync(saved)
     const sync=(key,records)=>{
       const index=new Map(db[key].map(item=>[item.id,item]))
@@ -2704,7 +2397,10 @@ const deployView = (() => {
       for(const row of records){
         const item=index.get(row.id)
         if(!item)added.push(row)
-        else if(JSON.stringify(item)!==JSON.stringify(row))Object.assign(item,row)
+        else if(JSON.stringify(item)!==JSON.stringify(row)){
+          if(key==='deployments'&&!row.pendingChange)delete item.pendingChange
+          Object.assign(item,row)
+        }
       }
       if(added.length)db[key].unshift(...added)
     }
@@ -2714,6 +2410,10 @@ const deployView = (() => {
       const ids=new Set(services.map(s=>s[field]||s.config?.[field]).filter(Boolean))
       if(Array.isArray(saved[key]))sync(key,saved[key].filter(item=>ids.has(item.id)))
     }
+    if(!changed.length||document.querySelector('#modalRoot .modal'))return
+    const {page,id,modern}=currentRoute
+    if(modern&&(page==='deployments'||page==='service'&&changed.some(s=>s.id===id))||
+       page==='models'||['model','experience'].includes(page)&&changed.some(s=>s.model===id))render()
   })
   let scope
   function mount(){
@@ -2737,20 +2437,20 @@ const deployView = (() => {
     if(!original)return
     const active=['deployments','deploy-new','service'].includes(currentRoute.page)
     original.classList.toggle('active',active&&!currentRoute.modern)
-    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">原版</span>')
-    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.modern?'active':''}" href="#/deployments-v3">${icon('layers')}<span class="nav-text">部署服务</span><span class="nav-text dp-tag">V3</span></a>`)
+    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">旧版</span>')
+    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.modern?'active':''}" href="#/deployments-v3">${icon('layers')}<span class="nav-text">部署服务</span><span class="nav-text dp-tag">新版</span></a>`)
   }
-  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,information,capturePolicies,running,record,endpoints,accessRows,address,copyAddress,metricsPanel,logsPanel,operationRows}
+  return {icon,setupPickers,focusDialog,state,list,mount,addMenu,serviceControl,instances,capturePolicies,running,record,endpoints,accessRows,address,copyAddress}
 })()
 
 function deploymentsPage(){
  const mine=role==='vendor'?own(db.deployments):db.deployments;
  const shared=role==='vendor'?visibleItems(db.deployments,'部署服务').filter(x=>x.owner!==db.unit):[];
  const list=[...mine,...shared];
- const tabs=['全部服务','运行中','启动中','已暂停','启动失败','已阻断'];
+ if(currentRoute.modern)return deployView.list(mine,shared,['全部服务','运行中','已停止'])
+ const tabs=['全部服务',...SERVICE_STATES];
  const active=window.wbServiceTab||'全部服务';
- if(currentRoute.modern)return deployView.list(mine,shared,tabs)
- const rows=list.filter(s=>active==='全部服务'||s.status===active).map(s=>{const canManage=role==='vendor'&&s.owner===db.unit;return tr([s.name,s.owner,db.apps.filter(a=>appLinkedServices(a).some(x=>x.id===s.id)).length,s.env,s.instances,`<code>${s.endpoint}</code>`,statusBadge(s.status),`${s.status==='运行中'&&model(s.model)&&expConfigSaved(model(s.model))?`<button class="link" data-action="service-preview" data-id="${s.id}">预览</button>`:''}${canManage&&model(s.model)&&!expConfigSaved(model(s.model))?`<button class="link" data-action="exp-config" data-id="${s.model}">预览配置</button>`:''}${canManage?(s.status==='启动中'?'<button class="link" disabled>启动中</button>':`<button class="link" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'暂停':'启动'}</button>`):''}<button class="link" data-action="service-detail" data-id="${s.id}">详情</button>`])});
+ const rows=list.filter(s=>active==='全部服务'||s.status===active).map(s=>{const canManage=role==='vendor'&&s.owner===db.unit;return tr([s.name,s.owner,db.apps.filter(a=>appLinkedServices(a).some(x=>x.id===s.id)).length,s.env,s.instances,`<code>${s.endpoint}</code>`,statusBadge(s.status),`${s.status==='运行中'&&model(s.model)&&expConfigSaved(model(s.model))?`<button class="link" data-action="service-preview" data-id="${s.id}">预览</button>`:''}${canManage&&model(s.model)&&!expConfigSaved(model(s.model))?`<button class="link" data-action="exp-config" data-id="${s.model}">预览配置</button>`:''}${canManage?(s.status==='启动中'?'<button class="link" disabled>启动中</button>':`<button class="link" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'停止':'启动'}</button>`):''}<button class="link" data-action="service-detail" data-id="${s.id}">详情</button>`])});
  const tip=role==='vendor'?`<div class="banner">当前身份：<b>${esc(db.unit)}</b>。本单位部署的服务共 <b>${mine.length}</b> 个（含启动中），全部列在下方；另有 <b>${shared.length}</b> 个跨厂商授权共享服务（仅显示运行中）。</div>`:'<div class="banner">平台全部部署服务；可按所属单位查看各厂商已部署的模型服务。</div>';
  return `${head('统一服务/API','部署模型后形成可复用的接口服务（类似短信网关）；本单位部署全部可见（含启动中），授权共享服务仅显示运行中。',role==='vendor'?btn('＋ 新建部署服务','route-deploy-new'):'')}${flowCards([['选择模型版本','选择要部署的模型与具体版本；部署服务固定绑定该版本。'],['选择推理镜像','选择本厂商维护的推理镜像，平台自动匹配镜像版本与架构信息。'],['选择资源组与实例','选择弹性扩展资源组或固定算力资源组，确认可用配额后配置实例数、加速卡、CPU 和内存。'],['配置并启动服务','配置挂载路径、启动命令、访问方式、环境变量等参数，提交后平台启动实例并生成调用地址。']],'模型部署流程')}${tip}<div class="wb-listcard">${wbTabs(tabs,active,'service')}${table(['服务名称','所属单位','关联应用数','环境','实例数','调用地址','状态','操作'],rows,'当前页签下暂无服务。')}</div>`;
 }
@@ -2794,14 +2494,39 @@ function canCreateDeployment(m){
 }
 function serviceStartRestriction(s){
   const m=model(s.model)
+  if(s.startBlocked)return '服务仍受启动限制。'
   if(!m)return '找不到关联的模型版本，暂不能启动。'
   if(m.status==='已下架')return '关联模型已下架，暂不能启动。'
-  if(s.pendingListing&&m.status==='待部署'&&s.status==='启动失败'){
+  if(s.pendingListing&&m.status==='待部署'&&s.status==='已停止'){
     return canCreateDeployment(m)?'':'该模型镜像尚未导入成功，暂不能启动。'
   }
   if(m.status!=='已上架')return '关联模型尚未上架，暂不能启动。'
-  if(s.suspendedByEval)return '此历史服务已被暂停，请先在原流程中解除限制。'
+  if(s.suspendedByEval)return '此服务受评估限制，请先解除限制。'
   return ''
+}
+// 只完成原型自身发起的操作，避免把外部上报的过渡状态改成成功。
+function finishServiceChange(s){
+  if(s.pendingChange!==s.status){delete s.pendingChange;return}
+  if(s.status==='停止中'){
+    s.status='已停止'
+    if(s.readyInstances!=null)s.readyInstances=0
+    deployView.record(s,'服务已停止',null,'系统')
+  }else if(s.status==='更新中'){
+    s.status='运行中'
+    s.readyInstances=s.instances
+    deployView.record(s,'实例更新完成',null,'系统')
+  }
+  delete s.pendingChange
+}
+function beginServiceChange(s,status){
+  s.status=status
+  s.pendingChange=status
+  setTimeout(()=>{
+    if(s.status!==status||s.pendingChange!==status)return
+    finishServiceChange(s)
+    saveDB()
+    if(currentRoute.page==='deployments'||currentRoute.page==='service'&&currentRoute.id===s.id)render()
+  },1500)
 }
 function finishStartupLater(id,firstDeploy){
   setTimeout(()=>{
@@ -2809,9 +2534,9 @@ function finishStartupLater(id,firstDeploy){
     if(rec?.status!=='启动中')return
     const reason=completeDeployment(rec)
     saveDB()
-    render()
+    if(['deployments','service','models','model','experience'].includes(currentRoute.page))render()
     if(reason)toast(reason)
-    else if(firstDeploy)toast('部署成功，可进入模型问答预览')
+    else if(firstDeploy)toast(servicePreviewOpen(rec)?'部署成功，可进入模型问答预览':'部署成功')
   },1800);
 }
 function completeDeployment(s){
@@ -2825,12 +2550,13 @@ function completeDeployment(s){
     m.updated=new Date().toISOString().slice(0,10)
     m.flow??=[]
     m.flow.push({step:'模型部署完成',actor:s.owner+'用户',time,note:'服务已运行'},
-      {step:'上架成功',actor:'平台',time,note:'可进入模型问答预览'})
+      {step:'上架成功',actor:'平台',time,note:'服务启动成功'})
   }
   delete s.pendingListing
   const reason=serviceStartRestriction(s)
-  s.status=reason?'已暂停':'运行中'
-  deployView.record(s,reason?'暂停服务 · '+reason:'服务启动完成',null,'系统')
+  s.status=reason?'已停止':'运行中'
+  if(!reason&&s.readyInstances!=null)s.readyInstances=s.instances
+  deployView.record(s,reason?'停止服务 · '+reason:'服务启动完成',null,'系统')
   return reason
 }
 function deployModelList(){
@@ -3136,8 +2862,8 @@ function deployForm(){
 }
 function deployExpPanel(sel){
   const st=sel?expDraftFor(sel):{enabled:false},editable=role==='vendor';
-  const extra=`<span class="mx-panel-head-right"><span class="muted">开启即支持预览；关闭不配置、不支持预览，后续可在部署服务列表「预览配置」中开启</span><label class="switch-pill" title="${currentRoute.modern?'配置自定义接口':'开启支持模型预览'}"><input type="checkbox" id="deployExpToggle" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em id="deployExpToggleText">${st.enabled?'开启':'关闭'}</em></label></span>`;
-  return panel(currentRoute.modern?'自定义预览接口（选填）':'模型预览配置',`<div id="deployExpMount">${sel?expFormHtml(sel,editable,{embedded:true,noHead:true,noFoot:true}):''}</div>`,extra);
+  const extra=`<span class="mx-panel-head-right"><span class="muted">开启即支持预览；关闭不配置、不支持预览，后续可在部署服务列表「预览配置」中开启</span><label class="switch-pill" title="开启模型预览"><input type="checkbox" id="deployExpToggle" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em id="deployExpToggleText">${st.enabled?'开启':'关闭'}</em></label></span>`;
+  return panel('模型预览配置',`<div id="deployExpMount">${sel?expFormHtml(sel,editable,{embedded:true,noHead:true,noFoot:true}):''}</div>`,extra);
 }
 function dfRevealRg(){
   const empty=document.querySelector('#deployRgEmpty'),wrap=document.querySelector('#deployRgWrap');
@@ -3238,217 +2964,125 @@ const appView=(()=>{
   const defaults=()=>({q:'',tab:'全部应用',range:'',rate:'',order:'',dir:1,page:1})
   let filter=defaults()
   const now=()=>new Date().toLocaleString('sv-SE')
-  const requests=()=>(db.adminRequests||[]).filter(r=>r.payload?.newApp||r.payload?.toggleApp)
-  const pending=id=>requests().find(r=>r.status==='待复核'&&r.payload.toggleApp?.id===id)
+  const targetOf=r=>r.payload?.editApp||r.payload?.toggleApp
+  const requests=()=>(db.adminRequests||[]).filter(r=>r.payload?.newApp||targetOf(r))
+  const pending=id=>id&&requests().find(r=>r.status==='待复核'&&targetOf(r)?.id===id)
   const expired=a=>a.expires&&Date.parse(a.expires.replace(' ','T'))<Date.now()
   // 复核与申请必须核对同一平台服务范围，避免跟随上一次预览的厂商单位。
   const onlineServices=()=>db.deployments.filter(s=>s.status==='运行中')
   const keepsUnlinked=a=>a?.serviceScope==='selected'&&!linked(a).length
   const linked=a=>a.serviceScope==='all'?onlineServices():(a.services||[]).map(service).filter(Boolean)
+  const specified=a=>a.serviceScope==='selected'
+  const blocked=(a,id)=>specified(a)&&!!a.disabledServices?.includes(id)
+  const individual=a=>specified(a)&&a.rateMode==='限流服务'
+  const limitFields=[['maxConcurrent','峰值并发'],['dailyCalls','每日调用次数'],['dailyTokens','每日 Token']]
+  const limitValues=a=>Object.fromEntries(limitFields.map(([k])=>[k,a[k]??(k==='dailyCalls'?a.quota:null)??'']))
+  // 旧应用使用创建时的统一初值，单项修改只写该应用下对应的服务。
+  const limitsFor=(a,id)=>individual(a)&&a.serviceLimits?.[id]||limitValues(a)
+  const expandedLimit=(old,next)=>limitFields.some(([k])=>old[k]!==''&&(next[k]===''||Number(next[k])>Number(old[k])))
   // 全部服务是动态授权范围，没有运行项时也不需要重新申请。
   const accessState=a=>a.serviceScope==='all'||linked(a).length?'已接入':'待接入授权'
   const status=a=>a.status==='已停用'||expired(a)?'已停用':accessState(a)
+  // 保留原有应用状态值供授权判断与接口使用。
+  const displayStatus=a=>({'已接入':'运行中','待接入授权':'未关联服务','已停用':'已禁用'})[status(a)]
   const label=a=>a.serviceScope==='all'?'全部服务':'指定服务'
   const fmt=n=>n===''?'不限':n==null?'—':Number(n).toLocaleString('zh-CN')
   const until=a=>a.expires?.startsWith('2099-12-31')?'不限期':a.expires||'—'
   const url=id=>'#/app-v3/'+encodeURIComponent(id)
-  // 智能体目录中的应用编号是唯一关联依据，兼容原有已生效的单项关联。
-  const agentsFor=a=>(db.agentApps||[]).filter(agent=>agent.modelAccess?.includes(a.id))
-  const agentLabel=agent=>agent.name+' · '+agent.id
-  function agentAddresses(s){
-    const routes=deployView.accessRows(s.config||{})
-    // 优先提供集群外地址。新建服务可能只有网关路径，不能用容器监听地址替代。
-    const usable=value=>{
-      if(!value||/\s/.test(value))return false
-      if(/^\/(?![\/\\])/.test(value))return true
-      try{
-        const u=new URL(value)
-        return ['https:','http:','wss:','ws:'].includes(u.protocol)&&!u.username&&!u.password&&
-          !/^(127\.|localhost$|0\.0\.0\.0$|\[::1\]$)/i.test(u.hostname)
-      }catch{return false}
+  const activeCode=a=>a.appCode&&status(a)==='已接入'
+  const callable=(a,s)=>s.status==='运行中'&&!blocked(a,s.id)&&(!a.systemId||model(s.model)?.status==='已上架')
+  function endpoint(a,s){
+    const seen=new Set(),rows=[]
+    function add(label,v){
+      const url=String(v||'').trim()
+      if(!url||url==='—'||seen.has(url)||/^(?:[a-z]+:\/\/)?(?:127\.|localhost\b|0\.0\.0\.0\b|\[::1\])/i.test(url))return
+      seen.add(url)
+      const path=url.startsWith('/')
+      rows.push(`<div class="di-url"><span>${path?'网关路径':label}</span>${deployView.address({endpoint:url})}</div>`)
     }
-    const urls=routes.map(r=>r.externalAddress).filter(usable)
-    if(!urls.length&&usable(s.endpoint))urls.push(s.endpoint)
-    return [...new Set(urls)]
-  }
-  // 推送和拉取共用当前授权。模拟接收端只保留引用，不复制 AppCode。
-  function agentAccess(agentId,appId){
-    const a=appById(appId)
-    if(!a||!agentsFor(a).some(agent=>agent.id===agentId))return {reason:'智能体未关联此应用'}
-    if(expired(a))return {reason:'应用已过期'}
-    if(status(a)==='已停用')return {reason:'应用已停用'}
-    if(!a.appCode)return {reason:'未生成 AppCode'}
-    const services=linked(a)
-    if(!services.length&&a.serviceScope!=='all')return {reason:'未关联服务'}
-    const active=services.filter(s=>s.status==='运行中')
-    if(!active.length)return {reason:'暂无运行中的服务'}
-    const entries=active.map(s=>({id:s.id,name:s.name,addresses:agentAddresses(s)}))
-    const usable=entries.filter(item=>item.addresses.length)
-    return {entries,reason:usable.length?'':'暂无可用调用地址',appCode:usable.length?a.appCode:null}
-  }
-  const callButton=a=>a.appCode&&status(a)==='已接入'?
-    `<button type="button" class="link" data-av="call" data-id="${esc(a.id)}" aria-haspopup="dialog">调用信息</button>`:''
-  // 手动调用只看应用授权和服务状态，与智能体关联无关。
-  function manualCall(a,b){
-    if(!callButton(a))return render()
-    const services=linked(a).filter(s=>s.status==='运行中')
-    const sections=services.map(s=>{
-      const seen=new Set(),rows=[]
-      function add(label,v){
-        const url=String(v||'').trim()
-        if(!url||url==='—'||seen.has(url)||/^(?:[a-z]+:\/\/)?(?:127\.|localhost\b|0\.0\.0\.0\b|\[::1\])/i.test(url))return
-        seen.add(url)
-        const path=url.startsWith('/')
-        rows.push(`<div class="di-url"><span>${path?'网关路径':label}</span>${deployView.address({endpoint:url})}</div>`)
-      }
+    if(a.systemId){
+      for(const endpoint of businessEndpoints(s))add('业务调用地址',endpoint)
+    }else{
       for(const route of deployView.accessRows(s.config||{})){
         add('集群外调用地址',route.externalAddress)
         add('集群内调用地址',route.internalAddress)
       }
       add('调用地址',s.endpoint)
-      return `<section class="av-endpoint"><b>${esc(s.name)}</b><small class="av-created">${esc(s.id)}</small>
-        ${rows.join('')||'<p>暂无调用地址，请检查服务访问配置。</p>'}
-        ${[...seen].some(v=>v.startsWith('/'))?'<small class="av-created">使用网关路径时，请在前面补上网关地址。</small>':''}</section>`
-    })
-    const modal=dialog(b,'调用信息',`<div class="av-manual"><b>${esc(a.name)}</b>
-      <div class="di-url"><span>AppCode</span>${code(a)}</div>
-      <small class="av-created">复制服务地址和 AppCode，分别粘贴到调用方。无需关联智能体。</small>
-      ${sections.join('')||'<p>暂无运行中的授权服务，服务运行后可复制地址。</p>'}</div>`)
-    modal.addEventListener('click',deployView.copyAddress)
-    modal.addEventListener('click',e=>{
-      const btn=e.target.closest('[data-av]')
-      if(btn)credentialAction(a,btn)
-    })
+    }
+    return `<div class="av-endpoint"><b>调用信息</b> · ${esc(s.id)}
+      ${rows.join('')||'<p>暂无调用地址，请检查服务访问配置。</p>'}
+      ${[...seen].some(v=>v.startsWith('/'))?'<small class="av-created">使用网关路径时，请在前面补上网关地址。</small>':''}</div>`
+  }
+  function credential(a,services){
+    const lookup=activeCode(a)&&!specified(a)&&services.some(s=>callable(a,s))
+    return `<div class="av-credential"><div class="av-key"><strong>AppCode</strong>${code(a,false,true)}
+      ${lookup?'<button class="link" data-av="lookup" aria-expanded="false" aria-controls="av-lookup">选择服务查看调用信息</button>':''}</div>
+      ${lookup?`<div id="av-lookup" hidden><input type="search" class="input" aria-label="搜索可调用服务" placeholder="搜索服务名称、编号或模型">
+        <div class="av-options"></div><div aria-live="polite" data-av-address></div></div>`:''}</div>`
+  }
+  function bindCalls(root,a,signal){
+    root.addEventListener('click',deployView.copyAddress,{signal})
+    const box=root.querySelector('#av-lookup')
+    if(box){
+      const toggle=root.querySelector('[data-av=lookup]'),input=box.querySelector('input')
+      const options=box.querySelector('.av-options'),address=box.querySelector('[data-av-address]')
+      const services=linked(a).filter(s=>callable(a,s))
+      const search=()=>{
+        const q=input.value.trim().toLowerCase()
+        address.replaceChildren()
+        options.innerHTML=services.filter(s=>[s.name,s.id,model(s.model)?.name].join(' ').toLowerCase().includes(q))
+          .map(s=>`<button type="button" data-sid="${esc(s.id)}" aria-pressed="false">${esc(s.name)} · ${esc(s.id)}</button>`).join('')||'<small class="av-created">没有匹配的可调用服务</small>'
+      }
+      toggle.onclick=()=>{
+        box.hidden=!box.hidden
+        toggle.setAttribute('aria-expanded',!box.hidden)
+        toggle.textContent=box.hidden?'选择服务查看调用信息':'收起调用信息'
+        if(!box.hidden){search();input.focus()}
+        else address.replaceChildren()
+      }
+      input.oninput=search
+      options.onclick=e=>{
+        const button=e.target.closest('[data-sid]')
+        if(!button)return
+        const s=services.find(s=>s.id===button.dataset.sid)
+        if(!activeCode(a)||!s||!callable(a,s))return render()
+        for(const item of options.children)item.setAttribute('aria-pressed',item===button)
+        address.innerHTML=endpoint(a,s)
+      }
+    }
   }
   async function credentialAction(a,b){
     if(b.dataset.av==='reveal'){
       const wrap=b.parentElement,parent=wrap.parentElement
-      wrap.outerHTML=code(a,b.getAttribute('aria-pressed')!=='true')
+      wrap.outerHTML=code(a,b.getAttribute('aria-pressed')!=='true',!!b.closest('.av-key'))
       parent.querySelector('[data-av="reveal"]').focus({preventScroll:true})
     }else if(b.dataset.av==='copy'){
       const text=b.parentElement.querySelector('code')
       try{await navigator.clipboard.writeText(a.appCode);toast('AppCode 已复制')}
-      catch{window.getSelection().selectAllChildren(text);toast('已选中 AppCode，请手动复制')}
-    }
-  }
-  function agentReceipt(a,agents,locked){
-    const manage=locked?'':'<button type="button" class="link" data-av="agents" aria-haspopup="dialog">关联智能体</button>'
-    const names=agents.map(agent=>`<span title="${esc(agent.id)}">${esc(agent.name)}</span>`).join('')
-    return `<div class="av-receipt">
-      <div><b>已关联 ${agents.length} 个智能体</b>${names||'<span>可选，未关联也可手动调用。</span>'}</div>
-      ${manage}
-      ${agents.length?`<details><summary>查看可共享的配置</summary>
-        <label>模拟拉取　<select class="select" data-av-recipient>${agents.map(agent=>`<option value="${esc(agent.id)}">${esc(agentLabel(agent))}</option>`).join('')}</select></label>
-        <div data-av-access aria-live="polite"></div></details>`:''}
-    </div>`
-  }
-  function showAgentAccess(root,a){
-    const select=root.querySelector('[data-av-recipient]')
-    if(!select)return
-    const output=root.querySelector('[data-av-access]')
-    const resolve=()=>{
-      const access=agentAccess(select.value,a.id)
-      const rows=(access.entries||[]).map(item=>tr([
-        `<strong>${esc(item.name)}</strong><small class="av-created">${esc(item.id)}</small>`,
-        item.addresses.map(v=>`<code>${esc(v)}</code>`).join('')||'暂无可用调用地址'
-      ]))
-      const summary=access.reason||'AppCode　'+esc(maskAppCode(access.appCode))+' · 仅含已授权且运行中的服务'
-      output.innerHTML=`<p>${summary}（本地模拟）</p>`+(rows.length?table(['推理服务','调用地址或网关路径'],rows):'')
-    }
-    select.onchange=resolve
-    select.closest('details').ontoggle=e=>{if(e.target.open)resolve()}
-  }
-  function manageAgents(a,b){
-    const directory=db.agentApps||[]
-    const previous=new Set(agentsFor(a).map(agent=>agent.id))
-    const names=new Map(directory.map(agent=>[agent.id,agent.name]))
-    const scope=a.serviceScope==='all'?'全部服务，含后续运行的服务':`指定服务，共 ${linked(a).length} 个`
-    const content=`<div class="av-agents">
-      <b>${esc(a.name)}</b><small class="av-created">授权范围 · ${scope}</small>
-      <p>可多选。已关联的智能体可获取该应用的 AppCode 和授权服务地址。取消勾选后保存即可解除关联。</p>
-      <div class="av-search"><div class="wb-find">${icon('search')}<input type="search" placeholder="搜索智能体名称、编号或场景" aria-label="搜索智能体"></div><small aria-live="polite"></small></div>
-      <div class="av-options">${directory.map(agent=>`<label>
-        <input type="checkbox" name="agents" value="${esc(agent.id)}" ${previous.has(agent.id)?'checked':''}>
-        <span>${esc(agent.name)}<small>${esc([agent.id,agent.scene].filter(Boolean).join(' · '))}</small></span>
-        ${previous.has(agent.id)?'<small>已关联</small>':''}</label>`).join('')}
-        <div class="empty" hidden>${directory.length?'没有匹配的智能体':'智能体目录为空'}</div>
-      </div>
-      <small class="av-created" data-av-delta aria-live="polite"></small>
-      <small role="alert" hidden></small></div>`
-    const modal=dialog(b,'关联智能体',content,'保存关联',()=>{
-      if(!canChange(a))return
-      const error=message=>{
-        const alert=modal.querySelector('[role=alert]')
-        alert.hidden=false
-        alert.textContent=message
+      catch{
+        if(text.textContent!==a.appCode)return toast('复制失败，请先显示 AppCode 再手动复制')
+        window.getSelection().selectAllChildren(text)
+        toast('已选中 AppCode，请手动复制')
       }
-      const current=db.agentApps||[]
-      if(current.length!==names.size||current.some(agent=>names.get(agent.id)!==agent.name||
-          !!agent.modelAccess?.includes(a.id)!==previous.has(agent.id))){
-        return error('智能体目录或关联关系已变化，请关闭后重新打开。')
-      }
-      const {added,removed}=changes()
-      if(!added.size&&!removed.size)return
-      const before=db.agentApps,logs=db.logs.slice()
-      db.agentApps=current.map(agent=>{
-        if(added.has(agent.id))return {...agent,modelAccess:[...(agent.modelAccess||[]),a.id]}
-        if(removed.has(agent.id))return {...agent,modelAccess:agent.modelAccess.filter(id=>id!==a.id)}
-        return agent
-      })
-      if(added.size)addLog('关联智能体',a.id+' · '+[...added].join('、'))
-      if(removed.size)addLog('解除智能体关联',a.id+' · '+[...removed].join('、'))
-      try{saveDB()}catch{
-        db.agentApps=before
-        db.logs=logs
-        return error('关联未保存，请检查浏览器存储后重试。')
-      }
-      closeModal()
-      render()
-      toast('智能体关联已更新')
-    })
-    const search=modal.querySelector('input[type=search]')
-    const inputs=[...modal.querySelectorAll('[name=agents]')]
-    function changes(){
-      const selected=new Set(inputs.filter(el=>el.checked).map(el=>el.value))
-      const added=new Set([...selected].filter(id=>!previous.has(id)))
-      const removed=new Set([...previous].filter(id=>!selected.has(id)))
-      return {selected,added,removed}
     }
-    function update(){
-      const query=search.value.trim().toLowerCase()
-      const {selected,added,removed}=changes()
-      for(const input of inputs){
-        const row=input.closest('label')
-        row.hidden=!row.querySelector('span').textContent.toLowerCase().includes(query)
-        const tag=row.querySelector(':scope > small')
-        if(tag)tag.textContent=input.checked?'已关联':'将解除'
-      }
-      modal.querySelector('.empty').hidden=inputs.some(el=>!el.closest('label').hidden)
-      modal.querySelector('.av-search small').textContent='已选 '+selected.size+' 个'
-      modal.querySelector('[data-av-delta]').textContent=added.size||removed.size?
-        [added.size&&'新增 '+added.size+' 个',removed.size&&'解除 '+removed.size+' 个'].filter(Boolean).join(' · '):
-        '仅维护关联关系，不改变原有服务授权。'
-      modal.querySelector('[data-av-confirm]').disabled=!added.size&&!removed.size
-    }
-    search.oninput=update
-    modal.querySelector('.av-options').onchange=update
-    update()
   }
   const operations=(a,row=false)=>{
     const req=pending(a.id)
     const button=(key,text,kind='',extra='')=>`<button type="button" class="${row?'link':'btn'} ${kind}" data-av="${key}" data-id="${esc(a.id)}" ${extra}>${text}</button>`
-    const detail=row?`<a class="link" href="${url(a.id)}">详情</a>`:''
-    if(req)return detail+button('request','查看申请')
+    if(req){
+      const action=req.payload.editApp?'配置变更':targetOf(req).action
+      return `<span class="readonly">${esc(action)}审核中</span>`
+    }
     const disabled=a.status==='已停用'
     const toggle=expired(a)?(row?button('edit','续期'):''):button('toggle',disabled?'启用':'禁用')
-    return row?button('agents','关联智能体','','aria-haspopup="dialog"')+toggle+button('delete','删除','av-danger'):button('delete','删除','av-danger')+toggle+button('edit','编辑应用','primary')
+    return row?toggle+button('delete','删除','av-danger'):button('delete','删除','av-danger')+toggle+button('edit','编辑应用','primary')
   }
   function addMenu(){
     const original=document.querySelector('#nav a[href="#/apps"]')
     if(!original)return
     original.classList.toggle('active',!currentRoute.accessV3&&['apps','app','app-new'].includes(currentRoute.page))
-    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">原版</span>')
-    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.accessV3?'active':''}" href="#/apps-v3">${icon('apps')}<span class="nav-text">应用接入</span><span class="nav-text dp-tag">V3</span></a>`)
+    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">旧版</span>')
+    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.accessV3?'active':''}" href="#/apps-v3">${icon('apps')}<span class="nav-text">应用接入</span><span class="nav-text dp-tag">新版</span></a>`)
   }
   function pageHead(title,id){
     const text=id?'返回应用详情':'返回应用列表'
@@ -3460,27 +3094,27 @@ const appView=(()=>{
       ['apps','创建应用','填写应用名称和用途'],
       ['layers','关联服务','选择服务并设置访问限制'],
       ['verify','授权审批','复核通过后生成 AppCode'],
-      ['terminal','调用服务','手动复制调用信息，或关联智能体']
+      ['terminal','调用服务','复制地址和 AppCode']
     ]
     return `<details class="panel dp-guide" ${folded?'':'open'}>
       <summary>应用接入流程<span class="dp-flex"></span>${icon('down')}</summary>
       <ol>${steps.map(([key,title,text],i)=>`<li><span class="dp-symbol">${icon(key)}</span><div><b>${title}</b><small>${text}</small></div>${i===3?'':icon('arrow')}</li>`).join('')}</ol>
     </details>`
   }
-  function code(a,show=false){
+  function code(a,show=false,detail=false){
     if(!a.appCode)return '—'
     const text=show?'隐藏 AppCode':'显示 AppCode'
     return `<span class="dp-address"><code>${esc(show?a.appCode:maskAppCode(a.appCode))}</code>
       <button type="button" data-av="reveal" data-id="${esc(a.id)}" aria-label="${text}" title="${text}" aria-pressed="${show}">${icon(show?'hide':'eye')}</button>
-      ${show?`<button type="button" data-av="copy" data-id="${esc(a.id)}" title="复制 AppCode" aria-label="复制 AppCode">${icon('copy')}</button>`:''}</span>`
+      ${show||detail?`<button type="button" data-av="copy" data-id="${esc(a.id)}" title="复制 AppCode" aria-label="复制 AppCode">${icon('copy')}${detail?'复制':''}</button>`:''}</span>`
   }
   function entries(){
     const queue=requests().filter(r=>r.status==='待复核'&&r.payload.newApp).map(r=>({a:r.payload.newApp,r,newEntry:true}))
-    return [...queue,...db.apps.map(a=>({a,r:pending(a.id)}))].map(item=>({...item,tab:item.r?'授权审批中':status(item.a)}))
+    return [...queue,...db.apps.map(a=>({a,r:pending(a.id)}))].map(item=>({...item,tab:item.r?'审核中':displayStatus(item.a)}))
   }
   function list(){
     const drop=(key,title,choices)=>`<select name="${key}" class="select" aria-label="${title}"><option value="">${title}</option>${choices.map(([v,t])=>`<option value="${v}" ${filter[key]===v?'selected':''}>${t}</option>`).join('')}</select>`
-    const add=`<button type="button" class="btn" data-av="history">申请记录</button><a class="btn primary" href="#/app-new-v3">${icon('plus')}新建应用</a>`
+    const add=`<a class="btn primary" href="#/app-new-v3">${icon('plus')}新建应用</a>`
     return head('应用接入','管理业务应用可调用的推理服务、访问期限和调用额度。',add)+guide()+`<section class="wb-listcard av-list">
       <div class="dp-tools"><div class="wb-tabs" data-av-tabs></div>
         <div class="av-filters">
@@ -3493,7 +3127,7 @@ const appView=(()=>{
   }
   function draw(root){
     const items=entries(),q=filter.q.trim().toLowerCase()
-    const tabs=['全部应用','已接入','授权审批中','待接入授权','已停用']
+    const tabs=['全部应用','运行中','审核中','已禁用']
     const active=document.activeElement
     const matches=t=>items.filter(item=>t===tabs[0]||item.tab===t)
     root.querySelector('[data-av-tabs]').innerHTML=tabs.map(t=>`<button class="wb-tab" data-av="tab" data-tab="${t}" aria-pressed="${filter.tab===t}">${t}<span>${matches(t).length}</span></button>`).join('')
@@ -3508,15 +3142,16 @@ const appView=(()=>{
       return `<button class="av-sort" data-av="sort" data-sort="${key}" aria-label="按${text}排序" title="${d===1?'升序':d?'降序':'点击排序'}">${text}${icon(d===1?'asc':d?'desc':'sort')}</button>`
     }
     const date=v=>`<time title="${esc(v)}">${esc(v?.split(' ')[0]||'—')}</time>`
-    const rows=result.slice((filter.page-1)*10,filter.page*10).map(({a,r,newEntry})=>{
+    const rows=result.slice((filter.page-1)*10,filter.page*10).map(({a,newEntry})=>{
       const request=`<button class="link" data-av="request" data-id="${esc(a.id)}">查看申请</button>`
       const name=newEntry?`<button class="dp-name" data-av="request" data-id="${esc(a.id)}">${esc(a.name)}</button>`:`<a href="${url(a.id)}" class="dp-name">${esc(a.name)}</a>`
       const services=linked(a)
-      const note=newEntry?'<small>待生效</small>':r?`<small>${esc(r.payload.toggleApp.action)}待授权复核</small>`:expired(a)?'<small>已过期</small>':
-        status(a)==='已接入'&&!services.some(s=>s.status==='运行中')?'<small>暂无运行服务</small>':''
+      const note=newEntry?'':expired(a)?'<small>已过期</small>':
+        status(a)==='已接入'&&!services.some(s=>s.status==='运行中')?'<small>暂无运行服务</small>':
+        status(a)==='已接入'&&services.every(s=>blocked(a,s.id))?'<small>关联服务授权均已禁用</small>':''
       return tr([
-        `<div class="dp-svc"><span class="dp-symbol">${icon('apps')}</span><div>${name}<small>${esc(a.createdBy||'—')}${newEntry?'':`<i></i>智能体 ${agentsFor(a).length} 个`}</small></div></div>`,
-        newEntry?'—':code(a)+callButton(a),state(newEntry?'授权审批中':status(a))+note,
+        `<div class="dp-svc"><span class="dp-symbol">${icon('apps')}</span><div>${name}<small>${esc(a.createdBy||'—')}</small></div></div>`,
+        newEntry?'—':code(a),state(newEntry?'审核中':displayStatus(a))+note,
         `<span title="${esc(services.map(s=>s.name).join('、'))}">${label(a)}${a.serviceScope==='all'?'':' · '+services.length}</span>`,
         esc(a.rateMode),date(until(a)),newEntry?'—':date(a.created),`<div class="dp-actions">${newEntry?request:operations(a,true)}</div>`
       ])
@@ -3549,11 +3184,13 @@ const appView=(()=>{
     if(!name)return '请输入应用名称'
     if(!/^[A-Za-z0-9_\u4e00-\u9fff -]{1,30}$/.test(name))return '限 30 个字符，支持中英文、数字、下划线、中划线和空格'
     if(db.apps.some(a=>a.id!==exceptId&&a.name===name))return '已有同名应用，请更换名称'
-    if((db.adminRequests||[]).some(r=>r.status==='待复核'&&r.payload?.newApp?.name===name&&r.payload.newApp.id!==exceptId))return '同名应用已提交复核，请勿重复申请'
+    if(requests().some(r=>r.status==='待复核'&&(r.payload.newApp?.name===name&&r.payload.newApp.id!==exceptId||r.payload.editApp?.changes.name===name&&r.payload.editApp.id!==exceptId)))return '同名应用已提交复核，请勿重复申请'
     return ''
   }
-  function ipError(value){
+  function ipError(value,external){
+    if(external&&!value.trim())return '请填写调用服务器的出口 IP 或网段'
     const lines=String(value||'').split(/\r?\n/)
+    if(external&&new Set(lines.map(v=>v.trim()).filter(Boolean)).size>100)return '最多填写 100 个不同的出口 IP 或网段'
     for(const [i,line] of lines.entries()){
       if(!line.trim())continue
       const [ip,mask,...extra]=line.trim().split('/')
@@ -3567,6 +3204,7 @@ const appView=(()=>{
         valid=valid&&parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&Number(n)<=255)
       }
       if(!valid)return `第 ${i+1} 行格式错误，每行填一个 IP 或网段，如 192.168.0.0/24`
+      if(external&&mask==='0')return `第 ${i+1} 行不能使用 /0 放开全部来源`
     }
     return ''
   }
@@ -3584,6 +3222,7 @@ const appView=(()=>{
     const day=data.get('expiresMode')==='custom'?data.get('expiresAt'):fixed==='不限期'?'2099-12-31':localDay(parseInt(fixed,10))
     return day?day+' 23:59:59':''
   }
+  const reviewNote='<div class="av-create-row" data-av-note><label for="avNote">办理备注</label><input class="input" id="avNote" name="reviewNote" maxlength="100" placeholder="选填，可填写申请单号供复核，请勿填写 AppCode"></div>'
   function createPage(app=null){
     const fixedChoice=(key,value,text)=>`<span class="av-locked">${esc(text)}<input type="hidden" name="${key}" value="${esc(value)}"></span>`
     const required='<em aria-hidden="true">*</em>'
@@ -3623,12 +3262,13 @@ const appView=(()=>{
           <input type="date" class="input" name="expiresAt" min="${localDay()}" aria-label="截止日期" aria-describedby="avIssue-expiresAt" required disabled hidden>
           <small class="field-help" data-av-until></small>
         </div>${issue('expiresAt')}</div></div>
-      <div class="av-create-row"><label for="avIp">IP 限制</label>
-        <div class="field"><textarea class="textarea" id="avIp" name="ipAllowlist" rows="2" aria-describedby="avIssue-ipAllowlist" placeholder="留空不限来源。每行一个 IP 或网段，如 192.168.0.0/24">${esc(app?.ipAllowlist||'')}</textarea>${issue('ipAllowlist')}</div></div>`)
+      <div class="av-create-row"><label for="avIp">IP 限制 <em hidden>*</em></label>
+        <div class="field"><textarea class="textarea" id="avIp" name="ipAllowlist" rows="2" aria-describedby="avIssue-ipAllowlist" placeholder="留空不限来源。每行一个 IP 或网段，如 192.168.0.0/24">${esc(app?.ipAllowlist||'')}</textarea>${issue('ipAllowlist')}</div></div>
+      ${reviewNote}`)
     return (app?pageHead('编辑应用',app.id):pageHead('新建应用'))+`<form id="avCreate" class="av-create" novalidate>
       ${basic}${limits}${access}
       <div class="toolbar-end">
-        <span class="df-footnote">${icon('info')}${app?'保存后立即生效，AppCode 不变。':'授权管理员复核通过后，创建应用并生成 AppCode。'}</span>
+        <span class="df-footnote">${icon('info')}${app?'扩大权限需授权管理员复核，AppCode 不变。':'授权管理员复核通过后，创建应用并生成 AppCode。'}</span>
         <button class="dv-locate" type="button" hidden></button>
         <a class="btn" href="${app?'#/app-v3/'+encodeURIComponent(app.id):'#/apps-v3'}">取消</a>
         <button class="btn primary" type="submit">${app?'保存修改':'提交申请'}</button>
@@ -3650,7 +3290,9 @@ const appView=(()=>{
     pickers(root,form,signal).scan(form)
     function policy(){
       const split=e.rateType.value==='service'
-      find('[data-av-policy]').textContent=(split?'每个服务单独使用以下日额度。':'所有关联服务共享以下日额度。')+(app?'':'创建后不可切换策略。')
+      const perRow=app&&split&&e.serviceScope.value==='selected'
+      find('.av-quota-grid').closest('.av-create-row').hidden=!!perRow
+      find('[data-av-policy]').textContent=perRow?'原有关联保留各自限额。此处新增的服务默认不限，可在详情中单独编辑。':(split?'每个服务单独使用以下日额度。':'所有关联服务共享以下日额度。')+(app?'':'创建后不可切换策略。')
       find('[for=av-dailyCalls]').textContent=(split?'单服务':'')+'最大调用次数'
       find('[for=av-dailyTokens]').textContent=(split?'单服务':'')+'最大消耗 Token 数'
     }
@@ -3662,6 +3304,7 @@ const appView=(()=>{
       find('[data-av-until]').textContent=!expires||custom&&e.expiresAt.value<localDay()||!custom&&e.expiresFixed.value==='不限期'?'':'有效至 '+expires
     }
     function validate(){
+      policy()
       const data=new FormData(form)
       const checks=[]
       function check(key,title,message){
@@ -3679,18 +3322,28 @@ const appView=(()=>{
         if(message)checks.push({target,title})
       }
       check('name','应用名称',nameError(e.name.value,app?.id))
+      const systemId=app?.systemId
       check('services','指定服务',data.get('serviceScope')==='selected'&&!data.getAll('services').length&&!keepsUnlinked(app)&&'请至少选择一个运行中的服务')
       for(const key of ['maxConcurrent','dailyCalls','dailyTokens']){
-        check(key,e[key].labels[0].textContent,quotaError(e[key].value))
+        check(key,e[key].labels[0].textContent,find('.av-quota-grid').closest('.av-create-row').hidden?'':quotaError(e[key].value))
       }
       const date=e.expiresAt
       check('expiresAt','截止日期',!date.disabled&&(!date.value?'请选择截止日期':date.value<localDay()||!date.validity.valid?'截止日期不能早于今天':''))
-      check('ipAllowlist','IP 限制',ipError(e.ipAllowlist.value))
+      e.ipAllowlist.required=!!systemId
+      find('[for=avIp] em').hidden=!systemId
+      e.ipAllowlist.placeholder=(systemId?'填写服务器出口 IP，适用于此应用的全部关联服务。':'留空不限来源。')+'每行一个 IP 或网段，如 192.168.0.0/24'
+      check('ipAllowlist','IP 限制',ipError(e.ipAllowlist.value,systemId))
       first=checks[0]?.target
       locate.hidden=!first||!submitted
       find('.df-footnote').hidden=!locate.hidden
       if(!locate.hidden)locate.innerHTML=icon('info')+'还有 '+checks.length+' 项待完善 <b>'+esc(checks[0].title)+'</b>'+icon('arrow')
       find('[data-av-count]').textContent=e.purpose.value.length+'/200'
+      if(app){
+        const review=needsReview(app,data.get('serviceScope'),data.getAll('services'),formChanges(data,app))
+        find('[data-av-note]').hidden=!review
+        find('[type=submit]').textContent=review?'提交复核':'保存修改'
+        find('.df-footnote').innerHTML=icon('info')+(review?'复核通过后整份修改生效，AppCode 不变。':'保存后立即生效，AppCode 不变。')
+      }
       return !first
     }
     function focusIssue(){
@@ -3700,7 +3353,6 @@ const appView=(()=>{
       target.scrollIntoView({block:'center'})
     }
     form.addEventListener('change',({target})=>{
-      if(target.name==='rateType')policy()
       if(['expiresMode','expiresAt','expiresFixed'].includes(target.name))expiry()
       validate()
     })
@@ -3718,11 +3370,8 @@ const appView=(()=>{
       submitted=true
       if(!validate()){focusIssue();return}
       const data=new FormData(form)
-      data.set('name',e.name.value.trim())
-      data.set('ipAllowlist',e.ipAllowlist.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join('\n'))
       submitApplication(data,app)
     }
-    policy()
     expiry()
     validate()
   }
@@ -3740,12 +3389,12 @@ const appView=(()=>{
         <label><input type="radio" name="serviceScope" value="selected" ${all?'':'checked'}>指定服务</label></div>
         <small class="field-help" data-av-scope aria-live="polite"></small></div>
       <div data-av-selection ${all?'hidden':''}>
-        <div class="av-search"><div class="wb-find">${icon('search')}<input type="search" placeholder="搜索服务名称、模型或单位" aria-label="搜索服务" aria-describedby="avServiceError"></div><small data-av-selected></small></div>
+        <div class="av-search"><div class="wb-find">${icon('search')}<input type="search" placeholder="搜索服务编号、名称、模型或单位" aria-label="搜索服务" aria-describedby="avServiceError"></div><small data-av-selected></small></div>
         <div class="av-options">${choices.map(s=>{
           const m=model(s.model)
-          return `<label data-search="${esc([s.name,m?.name,s.owner].join(' ').toLowerCase())}">
+          return `<label data-search="${esc([s.id,s.name,m?.name,s.owner].join(' ').toLowerCase())}">
             <input type="checkbox" name="services" value="${esc(s.id)}" ${!all&&ids.includes(s.id)?'checked':''}>
-            <span>${esc(s.name)}<small>${esc([m?.name,m?.version,s.owner].filter(Boolean).join(' · '))}</small></span>${state(s.status)}</label>`
+            <span>${esc(s.name)}<small>${esc([s.id,m?.name,m?.version,s.env,s.owner].filter(Boolean).join(' · '))}</small></span>${state(s.status)}</label>`
         }).join('')}<div class="empty" hidden>${choices.length?'没有匹配的服务，请更换关键词。':'暂无运行中的服务。'}</div></div>
       </div>
       <small class="av-create-error av-service-error" id="avServiceError" aria-live="polite" hidden></small>
@@ -3755,14 +3404,15 @@ const appView=(()=>{
     const box=root.querySelector('.av-range'),search=box.querySelector('input[type=search]')
     const options=[...box.querySelectorAll('label[data-search]')]
     function sync(){
-      const all=box.querySelector('[name=serviceScope]:checked').value==='all'
-      const expanded=app&&app.serviceScope!=='all'&&(all||options.some(o=>{
-        const input=o.querySelector('input')
-        return input.checked&&!app.services?.includes(input.value)
-      }))
+      const external=app?.systemId
+      const allRadio=box.querySelector('[name=serviceScope][value=all]')
+      allRadio.disabled=!!external
+      if(external)box.querySelector('[name=serviceScope][value=selected]').checked=true
+      const all=allRadio.checked
+      const expanded=app&&needsReview(app,all?'all':'selected',[...box.querySelectorAll('[name=services]:checked')].map(el=>el.value))
       box.querySelector('[data-av-scope]').textContent=expanded
-        ?all?'保存后立即授权全部当前及后续运行的服务，无需再次复核。':'保存后立即扩大授权范围，无需再次复核。'
-        :all?'含当前及后续运行的服务。':'仅授权勾选的服务，可多选。'
+        ?all?'批准后授权全部当前及后续运行的服务，清除单条禁用和独立限额。':'新增服务需授权管理员复核，通过前保留原关联。'
+        :external?'外部系统仅可授权指定服务，可多选。':all?'含当前及后续运行的服务。':'仅授权勾选的服务，可多选。'
       box.querySelector('[data-av-selection]').hidden=all
       const q=search.value.trim().toLowerCase()
       for(const el of options)el.hidden=!el.dataset.search.includes(q)
@@ -3775,9 +3425,10 @@ const appView=(()=>{
     box.onchange=sync
     sync()
   }
-  // 全部服务按运行状态动态解析。手动指定时，已关联且暂停的服务可以保留，但不能新增。
+  // 全部服务按运行状态动态解析。手动指定时，已关联且停止的服务可以保留，但不能新增。
   function selectionError(mode,ids,app){
     const online=onlineServices()
+    if(app?.systemId&&mode!=='selected')return '外部系统只能授权指定服务'
     if(mode==='all')return !online.length&&!app?'暂无运行中的服务，请先启动部署服务。':''
     if(!ids.length)return keepsUnlinked(app)?'':'请至少选择一个运行中的服务'
     const allowed=new Set([...online.map(s=>s.id),...(app?linked(app):[]).map(s=>s.id)])
@@ -3787,26 +3438,78 @@ const appView=(()=>{
     const t=now(),old=linked(app).map(s=>s.id)
     const services=mode==='all'?onlineServices().map(s=>s.id):ids
     app.associatedAt=Object.fromEntries(services.map(id=>[id,old.includes(id)?app.associatedAt?.[id]||'':t]))
+    if(mode==='all'){
+      delete app.disabledServices
+      delete app.serviceLimits
+    }else{
+      if(app.disabledServices)app.disabledServices=app.disabledServices.filter(id=>services.includes(id))
+      if(app.serviceLimits)app.serviceLimits=Object.fromEntries(services.filter(id=>app.serviceLimits[id]).map(id=>[id,app.serviceLimits[id]]))
+    }
     Object.assign(app,{services,serviceScope:mode,updated:t})
     if(app.status!=='已停用')app.status=accessState(app)
   }
+  // 原型只切换角色，使用该角色首个启用的演示账号作为提交人。
+  const applicant=()=>db.platformAccounts.find(u=>u.role===roles.sys&&u.status==='启用')?.name||'—'
   function enqueue(payload,summary){
-    const kind=payload.newApp?'应用接入授权':'应用状态变更授权'
+    const kind=payload.newApp?'应用接入授权':payload.editApp?'应用配置变更授权':'应用状态变更授权'
     db.adminRequests??=[]
-    db.adminRequests.unshift({id:'ADM-'+Date.now(),accessV3:true,kind,summary,requester:roles.sys,requestRole:'sys',approver:'security',status:'待复核',created:now(),payload})
+    db.adminRequests.unshift({id:'ADM-'+Date.now(),accessV3:true,kind,summary,requester:applicant(),requestRole:'sys',approver:'security',status:'待复核',created:now(),payload})
     addLog('提交'+kind,summary)
     saveDB()
+  }
+  function formChanges(data,app){
+    const amount=key=>data.get(key).trim()===''?'':Number(data.get(key))
+    const changes={name:data.get('name').trim(),purpose:data.get('purpose').trim(),expires:expiryFor(data),
+      ipAllowlist:[...new Set(data.get('ipAllowlist').split(/\r?\n/).map(v=>v.trim()).filter(Boolean))].join('\n'),
+      maxConcurrent:amount('maxConcurrent'),dailyCalls:amount('dailyCalls'),quota:amount('dailyCalls'),dailyTokens:amount('dailyTokens')}
+    if(app?.rateMode==='限流服务'&&data.get('serviceScope')==='selected'){
+      Object.assign(changes,limitValues(app),{quota:limitValues(app).dailyCalls})
+      const ids=data.getAll('services')
+      changes.serviceLimits=Object.fromEntries(ids.map(id=>[id,!specified(app)||app.services.includes(id)?limitsFor(app,id):limitValues({})]))
+    }
+    return changes
+  }
+  function needsReview(a,mode,ids,changes){
+    if(a.serviceScope!=='all'&&(mode==='all'||ids.some(id=>!a.services?.includes(id))))return true
+    if(!changes)return false
+    if(changes.expires>a.expires)return true
+    // 新增或改写网段时交由人工判断覆盖范围。仅删除部分白名单条目可直接保存。
+    const allowed=(a.ipAllowlist||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
+    if(allowed.length&&(!changes.ipAllowlist||changes.ipAllowlist.split('\n').some(ip=>!allowed.includes(ip))))return true
+    return ['maxConcurrent','dailyCalls','dailyTokens'].some(k=>{
+      const prior=a[k]??(k==='dailyCalls'?a.quota:null)
+      return prior!=null&&prior!==''&&(changes[k]===''||changes[k]>Number(prior))
+    })
+  }
+  // 仅快照业务配置。复核通过时重新比对，避免旧申请覆盖后续修改。凭证不进入复核记录。
+  function baseline(a){
+    const {name,purpose,systemId,status,expires,ipAllowlist,rateMode,maxConcurrent,dailyCalls,quota,dailyTokens,serviceScope,services}=a
+    return {name,purpose,systemId,status,expires,ipAllowlist,rateMode,maxConcurrent,dailyCalls,quota,dailyTokens,serviceScope,services:[...(services||[])],...(a.serviceLimits?{serviceLimits:a.serviceLimits}:{}),...(a.disabledServices?.length?{disabledServices:[...a.disabledServices]}:{})}
+  }
+  function requestEdit(a,mode,ids,changes,note){
+    const editApp={id:a.id,action:'变更配置',before:baseline(a),mode,ids:mode==='all'?[]:ids,changes}
+    enqueue({editApp,reviewNote:note.trim()},'变更应用「'+a.name+'」的调用权限')
+    toast('已提交授权复核，通过前保留原配置')
+  }
+  function systemError(a,mode,ids,previous){
+    if(previous?.systemId&&a.systemId!==previous.systemId)return '不能更换调用系统编号'
+    if(!a.systemId)return ''
+    if(mode!=='selected'||!ids.length&&!previous?.systemId)return '请为外部系统指定服务'
+    return ipError(a.ipAllowlist||'',true)
   }
   function submitApplication(data,app){
     if(app&&(appById(app.id)!==app||pending(app.id)))return toast('应用已变更，请返回列表重新查看。')
     const mode=data.get('serviceScope'),ids=data.getAll('services')
     const problem=selectionError(mode,ids,app)
     if(problem)return toast(problem)
-    const name=data.get('name')
-    const amount=key=>data.get(key).trim()===''?'':Number(data.get(key))
-    const changes={name,purpose:data.get('purpose').trim(),ipAllowlist:data.get('ipAllowlist'),expires:expiryFor(data),
-      maxConcurrent:amount('maxConcurrent'),dailyCalls:amount('dailyCalls'),quota:amount('dailyCalls'),dailyTokens:amount('dailyTokens')}
+    const changes=formChanges(data,app),name=changes.name,note=data.get('reviewNote').trim()
+    const error=systemError({...app,...changes},mode,ids,app)
+    if(error)return toast(error)
     if(app){
+      if(needsReview(app,mode,ids,changes)){
+        requestEdit(app,mode,ids,changes,note)
+        return go('app-v3/'+encodeURIComponent(app.id))
+      }
       Object.assign(app,changes)
       associate(app,mode,ids)
       addLog('编辑应用',app.name)
@@ -3815,10 +3518,10 @@ const appView=(()=>{
       toast('应用配置已更新')
       return
     }
-    const newApp={...changes,id:'APP-'+Date.now(),owner:'平台',createdBy:roles.sys,
+    const newApp={...changes,id:'APP-'+Date.now(),owner:'平台',createdBy:applicant(),
       serviceScope:mode,services:mode==='all'?onlineServices().map(s=>s.id):ids,
       rateMode:data.get('rateType')==='service'?'限流服务':'限流应用',appCode:''}
-    enqueue({newApp},'新建应用「'+name+'」 · '+(mode==='all'?'全部服务':'指定 '+ids.length+' 个服务'))
+    enqueue({newApp,reviewNote:note},'新建应用「'+name+'」 · '+(mode==='all'?'全部服务':'指定 '+ids.length+' 个服务'))
     filter=defaults()
     go('apps-v3')
     toast('申请已提交，等待授权管理员复核')
@@ -3830,51 +3533,55 @@ const appView=(()=>{
     const req=pending(a.id),services=linked(a)
     const byService=a.rateMode==='限流服务'
     const info=[
-      ['AppCode',code(a)],['创建人',esc(a.createdBy)],
-      ['过期时间',esc(until(a))],['创建时间',esc(a.created)],['更新时间',esc(a.updated||a.created)],
-      ['IP 限制',ipText(a)],['应用描述',`<span class="av-lines">${esc(a.purpose)}</span>`]
+      ['创建人',esc(a.createdBy)],['创建时间',esc(a.created)],['更新时间',esc(a.updated||a.created)],
+      ['过期时间',esc(until(a))],['IP 限制',ipText(a)],['应用描述',`<span class="av-lines">${esc(a.purpose)}</span>`],
+      ...(a.systemId?[['调用系统编号',esc(a.systemId)]]:[])
     ]
-    const reason=req?'正在复核「'+req.payload.toggleApp.action+'」，通过后生效。':
-      expired(a)?'已过期，请编辑应用并延长有效期。':a.status==='已停用'?'应用已停用，启用申请通过后才能恢复调用。':
+    const reason=req?'':
+      expired(a)?'已过期，请编辑应用并延长有效期。':a.status==='已停用'?'应用已禁用，启用申请通过后才能恢复调用。':
       !services.length&&a.serviceScope==='all'?'当前没有运行中的服务，服务运行后将自动关联。':
       !services.length?'暂无关联服务，请先关联运行中的推理服务。':
+      services.every(s=>blocked(a,s.id))?'关联服务授权均已禁用，请在服务行启用。':
       services.every(s=>s.status!=='运行中')?'已保留关联，服务运行后即可恢复调用。':''
-    const title=head(`<a class="dp-back" href="#/apps-v3" title="返回应用列表" aria-label="返回应用列表">${icon('back')}</a>${esc(a.name)}${state(status(a))}`,
+    const title=head(`<a class="dp-back" href="#/apps-v3" title="返回应用列表" aria-label="返回应用列表">${icon('back')}</a>${esc(a.name)}${state(displayStatus(a))}`,
       '应用编号 '+esc(a.id)+(reason?' · '+esc(reason):''),operations(a))
     // 只归集具备应用标识的调用事件，服务调试和运维记录均不计入。
     const day=new Date().setHours(0,0,0,0)
     const history=usageView.activities()
     const events=s=>history.get(s.id).filter(r=>usageView.appOf(r)===a.id&&usageView.called(r)&&r.at<=Date.now())
-      .map(r=>({...r,tokens:usageView.quantities(r).tokens}))
+      .map(r=>({...r,relationId:s.id,tokens:usageView.quantities(r).tokens}))
     const all=db.deployments.flatMap(events)
     const today=all.filter(r=>r.at>=day)
     const usage=(rows,field)=>!rows.length?'—':field==='calls'?fmt(rows.length):rows.every(r=>Number.isFinite(r.tokens))?fmt(rows.reduce((sum,r)=>sum+r.tokens,0)):'—'
     const quota=(rows,field,limit)=>usage(rows,field)+' / '+fmt(limit)
-    const meter=(title,field,limit)=>`<div><span>${title}</span><strong>${byService?fmt(limit):usage(today,field)}</strong>${byService?'':`<span>/ ${fmt(limit)}</span>`}</div>`
-    const limits=facts([['限流策略',esc(a.rateMode)],['单服务峰值并发',fmt(a.maxConcurrent)],['关联范围',label(a)]])+
-      `<div class="av-quotas">${meter(byService?'单服务每日调用上限':'今日调用次数 / 上限','calls',a.dailyCalls)}
-      ${meter(byService?'单服务每日 Token 上限':'今日消耗 Token / 上限','tokens',a.dailyTokens)}</div>`
-    const rows=services.map(s=>{
-      const records=events(s).filter(r=>r.at>=day)
-      const value=(field,limit)=>byService?quota(records,field,limit):usage(records,field)
-      const remove=`<button class="link" data-av="unlink" data-sid="${esc(s.id)}">取消关联</button>`
-      return tr([`<a class="dp-name" href="#/service-v3/${encodeURIComponent(s.id)}">${esc(s.name)}</a><small class="av-created">创建于 ${esc(s.created||'—')}</small>`,esc(s.config?.serviceType||'模型部署服务'),state(s.status),value('calls',a.dailyCalls),value('tokens',a.dailyTokens),esc(a.associatedAt?.[s.id]||'—'),req?'复核中':remove])
-    })
-    const suffix=byService?' / 上限':''
-    const relations=table(['服务名称','服务类型','状态','今日调用'+suffix,'今日 Token'+suffix,'关联时间','操作'],rows,a.serviceScope==='all'?'暂无运行中的服务':'暂无关联服务')
+    info.push(['关联服务',label(a)],['限流策略',esc(a.rateMode)])
+    if(!individual(a))info.push(['单服务峰值并发限制',fmt(a.maxConcurrent)])
+    if(byService&&!specified(a)){
+      info.push(['单服务最大调用次数 / 天',fmt(a.dailyCalls)],['单服务最大 Token / 天',fmt(a.dailyTokens)])
+    }else{
+      const sum=key=>{
+        const values=services.map(s=>limitsFor(a,s.id)[key])
+        if(!values.length)return null
+        return values.includes('')?'':values.reduce((n,v)=>n+Number(v),0)
+      }
+      const current=individual(a)?today.filter(r=>services.some(s=>s.id===r.relationId)):today
+      info.push(['今日调用次数 / 上限',quota(current,'calls',byService?sum('dailyCalls'):a.dailyCalls)],
+        ['今日消耗 Token / 上限',quota(current,'tokens',byService?sum('dailyTokens'):a.dailyTokens)])
+    }
+    const relationPanel=specified(a)?relations(a,services,req,today,usage,quota):''
     const week=Date.parse(localDay(-6)+'T00:00:00')
     // 额度区保留原始应用用量。统计区与调用明细使用同一套纳入和成功规则。
     const weekly=all.filter(r=>r.at>=week&&usageView.included(r))
     const daily=weekly.filter(r=>r.at>=day)
-    const note='<small class="av-created">近 7 日按自然日统计。查看调用明细时默认带入本应用和今日，平均响应时间含失败请求。</small>'+(today.length>daily.length?'<small class="av-created">今日有 '+fmt(today.length-daily.length)+' 次请求返回 401、403 或 429，计入上方演示用量，未纳入调用统计。</small>':'')
+    const note='<small class="av-created">近 7 日含今日，按自然日统计。平均响应时间包含失败请求。</small>'+(today.length>daily.length?'<small class="av-created">今日有 '+fmt(today.length-daily.length)+' 次请求返回 401、403 或 429，计入上方演示用量，未纳入调用统计。</small>':'')
     const stats=[['今日',daily],['近 7 日',weekly]].map(([period,items])=>{
       const rate=items.filter(usageView.success).length
       const avg=items.length&&items.every(r=>Number.isFinite(r.ms)&&r.ms>=0)?Math.round(items.reduce((n,r)=>n+r.ms,0)/items.length)+' ms':'—'
       return tr([period,usage(items,'calls'),usage(items,'tokens'),items.length?(rate/items.length*100).toFixed(1)+'%':'—',avg])
     })
-    return title+block('apps','应用基本信息',facts(info)+agentReceipt(a,agentsFor(a),req),callButton(a)+helpButton('调用凭证'))+
-      block('sliders','关联服务与限流',limits+relations,req?'':`<button class="btn" data-av="manage">管理关联服务</button>`)+
-      block('usage','调用统计',table(['时间','调用次数','消耗 Token','成功率','平均响应时间'],weekly.length?stats:[],'近 7 日暂无符合统计条件的调用。')+note,(weekly.some(r=>r.simulated)?'<span class="us-stamp">含模拟调用</span>':'')+`<a class="link" href="${esc(usageView.href({app:a.id,period:'今日'}))}">查看调用明细</a>`+helpButton('调用统计'))
+    return title+block('apps','应用基本信息',credential(a,services)+facts(info),helpButton('调用凭证'))+
+      relationPanel+
+      block('usage','调用统计',table(['时间','调用次数','消耗 Token','成功率','平均响应时间'],weekly.length?stats:[],'近 7 日暂无符合统计条件的调用。')+note)
   }
 
 
@@ -3890,17 +3597,11 @@ const appView=(()=>{
     ],
     访问控制:[
       ['有效期到什么时候？','固定时间段从填写当天计算。自定义日期可选今天或以后，当天 23:59:59 截止。过期后请编辑应用延长有效期。'],
-      ['如何限定调用来源？','每行填一个 IP 地址或网段，例如 192.168.1.10 或 192.168.1.0/24。留空表示不限来源。']
+      ['如何限定调用来源？','每行填一个 IP 地址或网段，例如 192.168.1.10 或 192.168.1.0/24。外部系统必须填写服务器出口 IP，不能放开全部来源。白名单适用于本应用全部关联服务。']
     ],
     调用凭证:[
-      ['如何手动调用？','点击「调用信息」，复制目标服务的地址和本应用的 AppCode，分别粘贴到调用方的接口地址和凭证栏。'],
-      ['必须关联智能体吗？','不需要。关联仅方便智能体获取配置，关联或解除后仍可手动复制。'],
-      ['为什么无法调用？','检查应用是否启用且未过期、调用来源是否允许、目标服务是否已关联并正在运行，以及额度是否用完。']
-    ],
-    调用统计:[
-      ['统计哪些调用？','仅汇总该应用的调用，包含本地模拟的 AppCode 请求。今日从本地零点开始，近 7 日包含今天。在线调试不计入。'],
-      ['成功率怎么算？','先排除 401、403 和 429，再计算返回 200 的请求占比。上方演示额度按原始应用用量计算。'],
-      ['为什么有些数字为空？','无调用或缺少有效用量、耗时数据时，对应项目显示「—」。']
+      ['如何手动调用？','在详情顶部复制 AppCode。指定服务时，点击服务名称下的「调用信息」。全部服务时，在 AppCode 旁选择服务。按调用方所在网络复制对应地址。'],
+      ['为什么无法调用？','检查应用是否启用且未过期、调用来源是否允许、目标服务是否已关联、授权启用并正在运行，以及额度是否用完。']
     ]
   }
   function dialog(b,title,content,confirm='',commit=null){
@@ -3908,7 +3609,7 @@ const appView=(()=>{
       ${confirm?`<div class="toolbar-end"><button class="btn" data-action="close-modal">取消</button><button type="button" class="btn primary" data-av-confirm>${confirm}</button></div>`:''}</div>`)
     const modal=document.querySelector('#modalRoot .modal')
     focusDialog(modal,b)
-    if(b.dataset.av==='delete')modal.querySelector('[data-av-confirm]').className='btn danger'
+    if(b.dataset.av==='delete'||b.dataset.triad==='reject')modal.querySelector('[data-av-confirm]').className='btn danger'
     if(commit)modal.querySelector('[data-av-confirm]').onclick=()=>{
       if(modal.isConnected)commit(modal)
     }
@@ -3919,26 +3620,49 @@ const appView=(()=>{
     const content=guidance[topic].map(([title,answer],i)=>`<details ${i?'':'open'}><summary>${title}${icon('down')}</summary><p>${answer}</p></details>`).join('')
     dialog(b,topic+' · 配置说明',`<div class="dv-guide"><div class="dv-glossary">${content}</div></div>`)
   }
-  function history(b){
-    const rows=requests().map(r=>tr([esc(r.summary),esc(r.created),statusBadge(r.status),esc(r.reason||'—')]))
-    dialog(b,'申请记录',table(['申请内容','提交时间','状态','复核意见'],rows,'暂无应用申请记录'))
-  }
   function applicationInfo(r){
+    const {editApp,reviewNote}=r.payload
+    const scopeText=a=>a.serviceScope==='all'?'全部服务（含后续）':esc((a.services||[]).map(id=>(service(id)?.name||'未知服务')+'（'+id+'）').join('、')||'暂无关联服务')
+    const remark=reviewNote?[['办理备注',esc(reviewNote)]]:[]
+    if(editApp){
+      const {before,changes,mode,ids,id}=editApp
+      const after={...before,...changes,serviceScope:mode,services:ids}
+      const rows=[['应用名称',a=>esc(a.name)],['关联服务',scopeText],['IP 限制',ipText],['过期时间',a=>esc(until(a))],
+        ...limitFields.map(([key,title])=>[title,a=>individual(a)?'按服务配置':fmt(limitsFor(a)[key])]),['应用描述',a=>esc(a.purpose)]]
+        .map(([k,format])=>[k,format(before)||'—',format(after)||'—'])
+        .map(([k,v,w])=>tr([k,v,v===w?'不变':'<b>'+w+'</b>']))
+      if(mode==='all'&&specified(before))rows.push(tr(['授权范围','指定服务','清除单条禁用和独立限额，覆盖全部服务']))
+      if(changes.serviceLimits){
+        const describe=q=>limitFields.map(([k,t])=>t+' '+fmt(q[k])).join(' · ')
+        for(const sid of ids){
+          const old=specified(before)&&!before.services.includes(sid)?'未关联':describe(limitsFor(before,sid))
+          const next=describe(changes.serviceLimits[sid])
+          if(old!==next)rows.push(tr([esc(service(sid)?.name||sid),old,next]))
+        }
+      }
+      return facts([['应用编号',esc(id)],['限流策略',esc(before.rateMode)],['提交时间',esc(r.created)],...remark])+table(['配置项','原配置','申请变更为'],rows)
+    }
     const a=r.payload.newApp||appById(r.payload.toggleApp.id)
     if(!a)return '<p>该应用已不存在。</p>'
     const fields=[['应用名称',esc(a.name)],['申请事项',esc(r.payload.toggleApp?.action||'新建应用')],['提交时间',esc(r.created)],
+      ...(a.systemId?[['调用系统编号',esc(a.systemId)]]:[]),
       ['提交人',esc(r.requester)],['过期时间',esc(until(a))],
-      ['关联服务',a.serviceScope==='all'?'全部服务（含后续）':esc(linked(a).map(s=>s.name).join('、')||'暂无关联服务')],
-      ['IP 限制',ipText(a)],['限流策略',esc(a.rateMode)],['峰值并发',fmt(a.maxConcurrent)],['每日调用次数',fmt(a.dailyCalls)],['每日 Token',fmt(a.dailyTokens)],['应用描述',esc(a.purpose)]]
+      ['关联服务',scopeText(a)],...(r.payload.toggleApp?.action==='启用'?[['启用影响','恢复全部关联服务的调用授权，含此前单独禁用的服务。']]:[]),
+      ['IP 限制',ipText(a)],['限流策略',esc(a.rateMode)],...(individual(a)&&!r.payload.newApp?
+        a.services.map(id=>[esc(service(id)?.name||id),limitFields.map(([k,t])=>t+' '+fmt(limitsFor(a,id)[k])).join(' · ')]):
+        limitFields.map(([k,t])=>[t,fmt(limitValues(a)[k])])),['应用描述',esc(a.purpose)],...remark]
     return facts(fields)
   }
   function review(r,action,b){
     const approving=action==='approve'
     const permitted=()=>role==='security'&&r.approver===role&&r.requestRole==='sys'&&r.status==='待复核'&&requests().includes(r)
     if(!permitted())return toast('当前无权复核或该申请已处理。')
-    const text=approving?'批准':'驳回'
-    if(action==='view')return dialog(b,'申请详情 · '+r.kind,applicationInfo(r))
-    const modal=dialog(b,text+'申请 · '+r.kind,applicationInfo(r)+`<label class="field">复核意见 *<textarea class="textarea" maxlength="200" rows="2" required placeholder="请填写${text}理由"></textarea><small role="alert" hidden></small></label>`,'确认'+text,()=>{
+    const text=approving?'同意':'驳回'
+    if(action==='view'){
+      dialog(b,'申请详情 · '+r.kind,applicationInfo(r)).dataset.requestId=r.id
+      return
+    }
+    const modal=dialog(b,text+'申请 · '+r.kind,applicationInfo(r)+`<label class="field">复核意见 *<textarea class="textarea" maxlength="200" rows="2" required placeholder="请填写${text}理由"></textarea><small role="alert" hidden></small></label>`,text,()=>{
       const reason=modal.querySelector('textarea').value.trim()
       const issue=message=>{
         const error=modal.querySelector('[role=alert]')
@@ -3948,25 +3672,36 @@ const appView=(()=>{
       }
       if(!permitted())return issue('申请已发生变化，请关闭并刷新。')
       if(!reason)return issue('请填写复核意见')
-      const {newApp,toggleApp}=r.payload
+      const {newApp,toggleApp,editApp}=r.payload
       if(approving&&newApp){
         const unavailable=selectionError(newApp.serviceScope,newApp.services)
-        const error=nameError(newApp.name,newApp.id)||(unavailable?'所需服务当前不可用，请待服务恢复后再批准，或驳回申请。':'')||(expired(newApp)?'申请已过期，请驳回后重新申请。':'')
+        const error=nameError(newApp.name,newApp.id)||systemError(newApp,newApp.serviceScope,newApp.services)||(unavailable?'所需服务当前不可用，请待服务恢复后再批准，或驳回申请。':'')||(expired(newApp)?'申请已过期，请驳回后重新申请。':'')
         if(error)return issue(error)
         const t=now(),services=newApp.serviceScope==='all'?onlineServices().map(s=>s.id):[...newApp.services]
         // 仅在复核通过时给应用分配演示凭证，不写入申请快照和审计记录。
         const approved={...newApp,services,created:t,updated:t,status:'已接入',
           associatedAt:Object.fromEntries(services.map(id=>[id,t])),key:'—',appCode:'demo'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')}
         db.apps.unshift(approved)
+      }else if(approving&&editApp){
+        const {id,mode,ids,changes,before}=editApp
+        const a=appById(id)
+        if(!a||pending(id)!==r||JSON.stringify(before)!==JSON.stringify(baseline(a)))return issue('应用配置已变化，请驳回后重新申请。')
+        const conflict=nameError(changes.name||a.name,id)||systemError({...a,...changes},mode,ids,a)
+        if(conflict)return issue(conflict)
+        if(expired({...a,...changes}))return issue('应用有效期已过，请驳回后先办理续期。')
+        if(selectionError(mode,ids,a)||mode==='all'&&!onlineServices().length)return issue('新增服务当前不可用，请待服务恢复后批准，或驳回申请。')
+        Object.assign(a,changes)
+        associate(a,mode,ids)
       }else if(approving){
         const a=appById(toggleApp.id)
         if(!a)return issue('应用已不存在。')
         if(toggleApp.action==='启用'&&expired(a))return issue('应用已过期，请驳回后先延长有效期。')
         if(toggleApp.action==='删除'){
-          for(const agent of agentsFor(a))agent.modelAccess=agent.modelAccess.filter(id=>id!==a.id)
           db.apps=db.apps.filter(item=>item.id!==a.id)
         }else{
           a.updated=now()
+          // 按标品 5.17，重新启用应用会重置逐条禁用。提交和复核两处均提示这一影响。
+          if(toggleApp.action==='启用')delete a.disabledServices
           a.status=toggleApp.action==='禁用'?'已停用':accessState(a)
         }
       }
@@ -3977,12 +3712,15 @@ const appView=(()=>{
       render()
       toast(r.status)
     })
+    modal.dataset.requestId=r.id
     modal.querySelector('textarea').focus()
   }
   function requestChange(a,b){
     const action=b.dataset.av==='delete'?'删除':a.status==='已停用'?'启用':'禁用'
-    const effect={删除:'应用及其服务关联将被删除，AppCode 失效，无法撤销。',禁用:'所有关联服务将暂停接受此应用的调用，保留配置。',启用:'应用可在有效期内调用已关联且正在运行的服务。'}
-    dialog(b,'申请'+action+'应用',`<p>确认申请${action}「${esc(a.name)}」？</p><p>授权管理员复核通过后，${effect[action]}</p>`,'提交'+action+'申请',()=>{
+    const effect={删除:'永久删除应用并解除全部关联，AppCode 失效，无法恢复。',禁用:'该 AppCode 将无法调用任何服务，保留配置和服务关联。',启用:'恢复全部关联服务的调用授权，包括此前单独禁用的服务。未关联服务时仍需关联。'}
+    const impact=`<p>应用「${esc(a.name)}」 · ${label(a)} · 当前关联 ${linked(a).length} 项</p>
+      <p>授权管理员批准后，${effect[action]}</p><p>复核期间沿用当前授权。此操作不影响其他应用，也不停止推理服务。</p>`
+    dialog(b,'申请'+action+'应用',impact,'提交'+action+'申请',()=>{
       if(!canChange(a))return
       if(action==='启用'&&expired(a))return toast('请先编辑应用延长有效期。')
       enqueue({toggleApp:{id:a.id,action}},action+'应用「'+a.name+'」')
@@ -3997,36 +3735,203 @@ const appView=(()=>{
     toast('应用已变更或正在复核，请返回列表查看。')
     return false
   }
-  function manage(a,b){
-    const unlink=b.dataset.av==='unlink',s=service(b.dataset.sid)
-    const ids=linked(a).map(item=>item.id).filter(id=>id!==s?.id)
-    const message=a.serviceScope==='all'?'取消后将改为「指定服务」，只保留其他当前运行的服务，后续服务不再自动关联。':''
-    const body=unlink?`<p>确认取消关联「${esc(s.name)}」？</p><p>${message}${!ids.length?'取消后将没有关联服务。':''}</p>`:`<div class="av-create">${servicePicker(a.serviceScope,a.services)}</div>`
-    const modal=dialog(b,unlink?'取消关联':'管理关联服务',body,unlink?'确认取消关联':'保存关联',()=>{
-      if(!canChange(a))return
-      const mode=unlink?'selected':modal.querySelector('[name=serviceScope]:checked').value
-      const chosen=unlink?ids:[...modal.querySelectorAll('[name=services]:checked')].map(el=>el.value)
-      const problem=!unlink&&(mode==='selected'&&!chosen.length?'请至少选择一个运行中的服务':selectionError(mode,chosen,a))
-      if(problem){
-        const error=modal.querySelector('.av-service-error')
-        error.hidden=false
-        error.textContent=problem
-        modal.querySelector('input[type=search]').focus()
-        return
+  function relations(a,services,req,today,usage,quota){
+    const split=individual(a),inactive=status(a)==='已停用',active=activeCode(a)
+    const sort=(key,title)=>`<button class="av-sort" data-rel-sort="${key}">${title}${icon(key==='time'?'desc':'sort')}</button>`
+    const headers=[...(req?[]:['<input type="checkbox" data-av-all aria-label="全选本页服务">']),'服务名称','模型服务状态','应用授权状态',
+      sort('calls','今日调用'+(split?' / 上限':'')),sort('tokens','今日 Token'+(split?' / 上限':'')),...(split?[sort('peak','峰值并发')]:[]),sort('time','关联时间'),...(req?[]:['操作'])]
+    const rows=services.map(s=>{
+      const off=inactive||blocked(a,s.id),id=esc(s.id),q=limitsFor(a,s.id)
+      const records=today.filter(r=>r.relationId===s.id)
+      const value=(key,field)=>split?quota(records,field,q[key]):usage(records,field)
+      const select=`<input type="checkbox" data-av-pick value="${id}" aria-label="选择 ${esc(s.name)}">`
+      const edit=split?`<button class="link" data-av="limit" data-sid="${id}">编辑</button>`:''
+      const action=off?'启用':'禁用'
+      const toggle=`<button class="link" data-av="grant" data-sid="${id}" ${inactive?'disabled title="请先启用应用"':''} aria-label="${action}本应用对${esc(s.name)}的调用">${action}</button>`
+      const call=active&&callable(a,s)?`<button type="button" class="link" data-av="endpoint" data-sid="${id}" aria-expanded="false">调用信息</button>`:''
+      const cells=[...(req?[]:[select]),`<a class="dp-name" href="#/service-v3/${encodeURIComponent(s.id)}">${esc(s.name)}</a><small class="av-created">创建于 ${esc(s.created||'—')}${call}</small>`,
+        state(s.status),state(off?'已禁用':'已启用'),value('dailyCalls','calls'),value('dailyTokens','tokens'),...(split?[fmt(q.maxConcurrent)]:[]),
+        esc(a.associatedAt?.[s.id]||'—'),...(req?[]:[`<div class="dp-actions">${edit}${toggle}</div>`])]
+      const tokens=records.every(r=>Number.isFinite(r.tokens))?records.reduce((n,r)=>n+r.tokens,0):''
+      return tr(cells).replace('<tr>',`<tr data-sid="${id}" data-time="${esc(a.associatedAt?.[s.id]||'')}" data-calls="${records.length}" data-tokens="${tokens}" data-peak="${esc(q.maxConcurrent)}">`)
+    })
+    const tools=`${rows.length?`<input type="search" class="input" data-av-search aria-label="搜索关联服务" placeholder="搜索服务名称或编号">`:''}
+      ${req?'':'<button class="btn" data-av="manage">关联服务</button>'}`
+    const footer=!rows.length?'':`<div class="av-rel-bar">${req?'':'<button class="btn" data-av="unlink" disabled>取消关联</button>'}
+      <span data-av-count aria-live="polite"></span><button class="btn small" data-rel-page="-1">上一页</button><button class="btn small" data-rel-page="1">下一页</button></div>`
+    return block('sliders','关联服务',`<div class="av-rel">${table(headers,rows,'暂无关联服务')}${rows.length?'<div class="empty" data-av-empty hidden>没有匹配的关联服务</div>':''}${footer}</div>`,tools)
+  }
+  function bindRelations(root,a){
+    const search=root.querySelector('[data-av-search]')
+    if(!search)return
+    const tbody=root.querySelector('.av-rel tbody'),rows=[...tbody.rows]
+    const all=root.querySelector('[data-av-all]')
+    const prev=root.querySelector('[data-rel-page="-1"]'),next=root.querySelector('[data-rel-page="1"]')
+    let page=1,key='time',dir=-1
+    function collapse(){
+      tbody.querySelector('.av-call-row')?.remove()
+      const open=tbody.querySelector('[data-av=endpoint][aria-expanded=true]')
+      if(open){
+        open.setAttribute('aria-expanded','false')
+        open.textContent='调用信息'
       }
-      associate(a,mode,chosen)
-      addLog(unlink?'取消关联服务':'管理关联服务',a.name+' · '+(unlink?s.name:label(a)+' '+a.services.length+' 项'))
+    }
+    for(const button of tbody.querySelectorAll('[data-av=endpoint]'))button.onclick=()=>{
+      const open=button.getAttribute('aria-expanded')==='true'
+      collapse()
+      if(open)return
+      const s=linked(a).find(s=>s.id===button.dataset.sid)
+      if(!activeCode(a)||!s||!callable(a,s))return render()
+      const row=button.closest('tr')
+      row.insertAdjacentHTML('afterend',`<tr class="av-call-row"><td colspan="${row.cells.length}">${endpoint(a,s)}</td></tr>`)
+      button.setAttribute('aria-expanded','true')
+      button.textContent='收起调用信息'
+    }
+    function update(){
+      const q=search.value.trim().toLowerCase()
+      const list=rows.filter(r=>[r.dataset.sid,r.querySelector('a').textContent].join(' ').toLowerCase().includes(q))
+      const pages=Math.max(1,Math.ceil(list.length/10))
+      page=Math.max(1,Math.min(pages,page))
+      const visible=list.slice((page-1)*10,page*10)
+      for(const row of rows){
+        row.hidden=!visible.includes(row)
+        if(row.hidden&&all)row.querySelector('input').checked=false
+      }
+      prev.hidden=next.hidden=pages===1
+      prev.disabled=page===1
+      next.disabled=page===pages
+      root.querySelector('[data-av-empty]').hidden=!!list.length
+      const count=tbody.querySelectorAll('[data-av-pick]:checked').length
+      root.querySelector('[data-av-count]').textContent=(all?'已选 '+count+' 项，':'')+'共 '+list.length+' 项'+(pages>1?' · '+page+' / '+pages:'')
+      if(!all)return
+      all.disabled=!visible.length
+      all.checked=!!visible.length&&visible.length===count
+      all.indeterminate=count>0&&count<visible.length
+      root.querySelector('[data-av="unlink"]').disabled=!count
+    }
+    function order(){
+      rows.sort((a,b)=>{
+        const x=a.dataset[key],y=b.dataset[key]
+        if(!x||!y)return Number(!x)-Number(!y)
+        return dir*(key==='time'?x.localeCompare(y):Number(x)-Number(y))
+      })
+      collapse()
+      tbody.append(...rows)
+      for(const b of root.querySelectorAll('[data-rel-sort]')){
+        const active=b.dataset.relSort===key
+        b.title=active?dir===1?'升序':'降序':'点击排序'
+        b.querySelector('svg')?.remove()
+        b.insertAdjacentHTML('beforeend',icon(active?dir===1?'asc':'desc':'sort'))
+        b.closest('th').setAttribute('aria-sort',active?dir===1?'ascending':'descending':'none')
+      }
+      page=1
+      update()
+    }
+    for(const b of root.querySelectorAll('[data-rel-sort]'))b.onclick=()=>{
+      dir=b.dataset.relSort===key?-dir:-1
+      key=b.dataset.relSort
+      order()
+    }
+    search.oninput=()=>{collapse();page=1;update()}
+    prev.onclick=()=>{collapse();page--;update()}
+    next.onclick=()=>{collapse();page++;update()}
+    if(all)root.querySelector('.av-rel').onchange=e=>{
+      if(e.target===all)for(const row of rows)row.querySelector('input').checked=all.checked&&!row.hidden
+      update()
+    }
+    order()
+  }
+  function grant(a,b){
+    if(status(a)!=='已接入')return
+    const s=linked(a).find(item=>item.id===b.dataset.sid)
+    if(!s)return render()
+    const resume=blocked(a,s.id)
+    a.disabledServices=resume?a.disabledServices.filter(id=>id!==s.id):[...(a.disabledServices||[]),s.id]
+    a.updated=now()
+    const action=resume?'启用':'禁用'
+    addLog(action+'服务授权',a.name+' · '+s.name+' · '+s.id)
+    saveDB()
+    render()
+    toast('已'+action+'「'+a.name+'」对「'+s.name+'」的调用授权')
+  }
+  function unlinkServices(a,b){
+    const selected=new Set([...b.closest('.av-rel').querySelectorAll('[data-av-pick]:checked')].map(el=>el.value))
+    const items=linked(a),removed=items.filter(s=>selected.has(s.id)),keep=items.filter(s=>!selected.has(s.id))
+    if(!removed.length||removed.length!==selected.size)return toast('请重新选择关联服务。')
+    const list=removed.map(s=>`<li>${esc(s.name)} · ${esc(s.id)}</li>`).join('')
+
+    const body=`<p>应用「${esc(a.name)}」将立即解除以下 ${removed.length} 项关联，无需复核。</p><ul>${list}</ul>
+      <p>${keep.length?'保留其余 '+keep.length+' 项关联。':'取消后将没有关联服务。'}保留历史用量，不停止服务。重新关联需复核。</p>`
+    dialog(b,'取消关联',body,'确认取消关联',()=>{
+      if(!canChange(a))return
+      const current=linked(a)
+      if(current.length!==items.length||items.some(s=>!current.includes(s)))return toast('服务范围已变化，请刷新后重试。')
+      associate(a,'selected',keep.map(s=>s.id))
+      addLog('取消关联服务',a.name+' · '+removed.map(s=>s.name+'（'+s.id+'）').join('、'))
       saveDB()
       closeModal()
       render()
-      toast('关联服务已更新')
+      toast('已取消 '+removed.length+' 项关联')
     })
-    if(!unlink){
-      bindServices(modal,a)
-      modal.querySelector('[name=serviceScope]:checked').focus({preventScroll:true})
-    }
   }
-
+  function manage(a,b,target=null){
+    const old=linked(a),choices=onlineServices().filter(s=>!old.includes(s))
+    if(target&&!old.includes(target))return render()
+    const split=individual(a),initial=target?limitsFor(a,target.id):limitValues({})
+    const picker=target?facts([['关联服务',esc(target.name)],['服务类型',esc(target.config?.serviceType||'模型部署服务')]]):
+      `<div class="av-search"><input type="search" class="input" placeholder="搜索服务名称或编号" aria-label="搜索可关联服务"><small data-total>已选 0 项</small></div>
+       <div class="av-options">${choices.map(s=>`<label><input type="checkbox" name="services" value="${esc(s.id)}"><span>${esc(s.name)}<small>${esc(s.id)} · ${esc(s.owner)}</small></span></label>`).join('')}
+       <div class="empty" ${choices.length?'hidden':''}>${choices.length?'没有匹配项':'暂无可新增的运行中服务'}</div></div>`
+    const fields=split?`<p>每个服务独立计数，留空不限。</p><div class="av-quota-grid">${limitFields.map(([k,t])=>
+      `<label>${t}<input name="${k}" class="input" inputmode="numeric" value="${esc(initial[k])}" placeholder="不限"></label>`).join('')}</div>`:''
+    const body=`<div class="av-create">${facts([['应用名称',esc(a.name)],['限流策略',esc(a.rateMode)]])}${picker}${fields}
+      <small class="field-help" data-effect></small>${reviewNote}<p role="alert" hidden></p></div>`
+    const modal=dialog(b,target?'编辑服务限额':'关联服务',body,'提交复核',()=>{
+      if(!canChange(a))return
+      const {ids,limits,review}=read()
+      const fail=msg=>{const error=modal.querySelector('[role=alert]');error.hidden=false;error.textContent=msg}
+      if(!ids.length)return fail('请选择要关联的服务')
+      if(!target&&ids.some(id=>service(id)?.status!=='运行中'||a.services.includes(id)))return fail('服务已变更，请刷新后重试。')
+      if(split)for(const [key,title] of limitFields){
+        const error=quotaError(input(key).value)
+        if(error){input(key).focus();return fail(title+'：'+error)}
+      }
+      const changes={}
+      if(split)changes.serviceLimits={...a.serviceLimits,...Object.fromEntries(ids.map(id=>[id,limits]))}
+      if(review)requestEdit(a,'selected',target?[...a.services]:[...a.services,...ids],changes,input('reviewNote').value)
+      else{
+        Object.assign(a,changes,{updated:now()})
+        addLog('编辑服务限额',a.name+' · '+target.name)
+        saveDB()
+        toast('服务限额已更新')
+      }
+      closeModal()
+      render()
+    })
+    const input=key=>modal.querySelector('[name="'+key+'"]')
+    function read(){
+      const ids=target?[target.id]:[...modal.querySelectorAll('[name=services]:checked')].map(el=>el.value)
+      const limits=split?Object.fromEntries(limitFields.map(([k])=>[k,input(k).value.trim()===''?'':Number(input(k).value)])):{}
+      return {ids,limits,review:!target||expandedLimit(initial,limits)}
+    }
+    function update(){
+      const {ids,review}=read()
+      if(!target){
+        const q=modal.querySelector('[type=search]').value.trim().toLowerCase()
+        const options=[...modal.querySelectorAll('.av-options label')]
+        options.forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(q))
+        modal.querySelector('.av-options .empty').hidden=options.some(el=>!el.hidden)
+        modal.querySelector('[data-total]').textContent='已选 '+ids.length+' 项'
+      }
+      modal.querySelector('[data-av-note]').hidden=!review
+      modal.querySelector('[data-effect]').textContent=review?'授权管理员批准后生效，复核期间保留原授权。':'保存后仅更新本应用对该服务的限额。'
+      const button=modal.querySelector('[data-av-confirm]')
+      button.textContent=review?'提交复核':'保存修改'
+      button.disabled=!ids.length
+    }
+    modal.addEventListener('input',update)
+    update()
+  }
 
   function page(){
     if(currentRoute.page==='apps')return list()
@@ -4035,7 +3940,7 @@ const appView=(()=>{
       return createPage()
     }
     const a=appById(currentRoute.id)
-    if(!a)return pageHead('应用不存在')+'<div class="empty">应用已删除或链接失效，请返回应用列表。</div>'
+    if(!a)return pageHead('应用不存在')+'<div class="empty">应用已删除或链接失效。<a class="link" href="#/apps-v3">返回应用列表</a></div>'
     return currentRoute.edit&&!pending(a.id)?createPage(a):detail(a)
   }
   function mount(){
@@ -4050,14 +3955,16 @@ const appView=(()=>{
       mountCreate(root,signal,app)
     }
     if(currentRoute.page==='apps')mountList(root,signal)
-    if(app&&!form)showAgentAccess(root,app)
+    if(app&&!form){
+      bindRelations(root,app)
+      bindCalls(root,app,signal)
+    }
     signal.addEventListener('abort',()=>{if(document.querySelector('#modalRoot .av-dialog'))closeModal()},{once:true})
     root.addEventListener('click',async e=>{
       const b=e.target.closest('[data-av]')
       if(!b||role!=='sys')return
       const {av,id,sort,tab}=b.dataset
       if(av==='help')return showHelp(b)
-      if(av==='history')return history(b)
       if(av==='clear'){filter=defaults();return render()}
       if(av==='refresh'){render();return toast('应用列表已刷新')}
       if(av==='tab'||av==='sort'||av==='prev'||av==='next'){
@@ -4072,36 +3979,64 @@ const appView=(()=>{
       const a=id?appById(id):app
       if(av==='request'){
         const r=pending(id)||requests().find(item=>item.status==='待复核'&&item.payload.newApp?.id===id)
-        if(r)dialog(b,'申请详情 · 待授权管理员复核',applicationInfo(r))
+        if(r)dialog(b,'申请详情 · 待授权管理员复核',applicationInfo(r)).dataset.requestId=r.id
         else render()
         return
       }
       if(!a)return render()
-      if(av==='call')return manualCall(a,b)
+      if(av==='endpoint'||av==='lookup')return
       if(av==='reveal'||av==='copy')return credentialAction(a,b)
       if(!canChange(a))return
-      if(av==='agents')return manageAgents(a,b)
       if(av==='edit')return go('app-edit-v3/'+encodeURIComponent(a.id))
       if(av==='toggle'||av==='delete')return requestChange(a,b)
-      if(av==='manage'||av==='unlink')manage(a,b)
+      if(!specified(a))return
+      if(av==='limit'&&individual(a)&&service(b.dataset.sid))return manage(a,b,service(b.dataset.sid))
+      if(av==='grant')return grant(a,b)
+      if(av==='unlink')return unlinkServices(a,b)
+      if(av==='manage')manage(a,b)
     },{signal})
   }
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted)return
+    const saved=localStorage.getItem(DB_KEY)
+    if(saved)sync(JSON.parse(saved))
+  })
   function sync(saved){
     if(!Array.isArray(saved.apps)||!Array.isArray(saved.adminRequests))return
-    const change=['apps','adminRequests','agentApps'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(db[k]))
+    const change=['apps','adminRequests'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(db[k]))
     if(!change){
-      if(document.querySelector('.av-receipt')&&!document.querySelector('#modalRoot .modal'))render()
+      if(currentRoute.accessV3&&currentRoute.page==='app'&&!currentRoute.edit&&!document.querySelector('#modalRoot .modal'))render()
       return
     }
-    const prior=new Map(db.apps.map(a=>[a.id,a]))
-    db.apps=saved.apps.map(a=>JSON.stringify(prior.get(a.id))===JSON.stringify(a)?prior.get(a.id):a)
-    db.adminRequests=saved.adminRequests
-    if(Array.isArray(saved.agentApps))db.agentApps=saved.agentApps
+    const servicePage=['deployments','service'].includes(currentRoute.page)
+    const serviceChanged=servicePage&&serviceReviews.changed(saved.adminRequests)
+    // 其他申请的流转不应使正在复核的同一份申请失效。
+    for(const key of ['apps','adminRequests']){
+      const prior=new Map(db[key].map(item=>[item.id,item]))
+      db[key]=saved[key].map(item=>JSON.stringify(prior.get(item.id))===JSON.stringify(item)?prior.get(item.id):item)
+    }
     if(Array.isArray(saved.logs))db.logs=saved.logs
-    if(document.querySelector('#modalRoot .modal,#avCreate'))return
-    if(currentRoute.accessV3||currentRoute.page==='approvals')render()
+    if(!serviceChanged&&!currentRoute.accessV3&&currentRoute.page!=='approvals'&&!(role!=='vendor'&&currentRoute.page==='dashboard'))return
+    const modal=document.querySelector('#modalRoot .modal')
+    const id=modal?.dataset.requestId
+    if(id&&!db.adminRequests.some(r=>r.id===id&&r.status==='待复核'))closeModal()
+    if(document.querySelector('#avCreate')&&(!currentRoute.id||appById(currentRoute.id)))return
+    if(modal?.isConnected){
+      // 保留未提交的输入，弹窗关闭后再刷新底页，避免继续显示已处理的待办。
+      if(modal.dataset.refreshPending)return
+      modal.dataset.refreshPending='1'
+      const route=currentRoute
+      const observer=new MutationObserver(()=>{
+        if(modal.isConnected)return
+        observer.disconnect()
+        if(currentRoute===route)render()
+      })
+      observer.observe(document.querySelector('#modalRoot'),{childList:true})
+      return
+    }
+    render()
   }
-  return {page,mount,addMenu,review,sync,pending,status,linked}
+  return {page,mount,addMenu,dialog,review,sync,pending,status,displayStatus,linked,blocked,limitsFor}
 })()
 
 
@@ -4174,14 +4109,35 @@ function serviceMetricsBody(s){
 }
 
 const sampleLogs=[['今天 13:32:10','信息','instance-01','服务健康检查通过'],['今天 13:30:54','信息','instance-01','收到推理请求，状态码 200'],['今天 13:27:06','警告','instance-02','请求响应时间超过 1 秒']]
-function serviceDetailPage(id){const s=service(id);if(!s)return head('服务不存在','');const m=model(s.model);const linked=db.apps.filter(a=>(currentRoute.modern?appView.linked(a):appLinkedServices(a)).some(x=>x.id===id));const shared=s.owner!==db.unit;const tabs=[['info','服务信息'],['metrics','服务指标'],['logs','服务日志'],['ops','服务运维']];if(['运行中','启动中'].includes(s.status)&&!(currentRoute.modern&&role==='vendor'&&shared))tabs.push(['debug','在线调试']);const active=tabs.some(x=>x[0]===window.serviceDetailTab)?window.serviceDetailTab:'info';const tabbar=`<div class="tabs service-detail-tabs">${tabs.map(([key,label])=>`<button class="tab ${active===key?'active':''}" data-service-tab="${key}">${label}</button>`).join('')}</div>`;let body='';if(active==='info')body=currentRoute.modern?deployView.information(s,m,linked,shared):serviceInfoPage(s,m,linked,shared);
-if(active==='metrics')body=currentRoute.modern?deployView.metricsPanel():serviceMetricsBody(s);
-if(active==='logs')body=currentRoute.modern?deployView.logsPanel():panel('服务日志',`<div class="table-tools"><select class="select"><option>全部级别</option><option>错误</option><option>警告</option><option>信息</option></select><input class="input" placeholder="搜索日志关键词"><button class="btn" data-service-action="refresh-logs">查询</button></div>${table(['时间','级别','实例','日志内容'],[...sampleLogs.map(row=>tr(row)),...db.logs.filter(x=>x.target?.includes(s.name)).map(x=>tr([x.time,'信息',s.id,x.action+'：'+x.target]))])}`);
+function serviceDetailPage(id){
+  const s=service(id)
+  if(!s)return head('服务不存在','')
+  const m=model(s.model),modern=currentRoute.modern,shared=s.owner!==db.unit
+  const linked=db.apps.filter(a=>(modern?appView.linked(a):appLinkedServices(a)).some(x=>x.id===id))
+  const tabs=[['info','服务信息'],['metrics','服务指标'],['logs','服务日志']]
+  const ops=['ops','服务运维']
+  if(!modern)tabs.push(ops)
+  if(['运行中','启动中'].includes(s.status)&&!(modern&&role==='vendor'&&shared))tabs.push(['debug','在线调试'])
+  if(modern)tabs.push(ops)
+  const active=tabs.some(x=>x[0]===window.serviceDetailTab)?window.serviceDetailTab:'info'
+  const tabbar=`<div class="tabs service-detail-tabs">${tabs.map(([key,label])=>`<button class="tab ${active===key?'active':''}" data-service-tab="${key}">${label}</button>`).join('')}</div>`
+  if(modern){
+    const content={
+      info:()=>serviceInfo.html(s,m,linked,shared),
+      metrics:()=>serviceMetrics.html(s),
+      logs:()=>serviceLogs.html(s),
+      debug:()=>serviceDebugPage(s,m),
+      ops:()=>serviceOps.html(s)
+    }
+    return head(esc(s.name),'')+tabbar+content[active]()
+  }
+  let body=''
+  if(active==='info')body=serviceInfoPage(s,m,linked,shared)
+  if(active==='metrics')body=serviceMetricsBody(s)
+  if(active==='logs')body=panel('服务日志',`<div class="table-tools"><select class="select"><option>全部级别</option><option>错误</option><option>警告</option><option>信息</option></select><input class="input" placeholder="搜索日志关键词"><button class="btn" data-service-action="refresh-logs">查询</button></div>${table(['时间','级别','实例','日志内容'],[...sampleLogs.map(row=>tr(row)),...db.logs.filter(x=>x.target?.includes(s.name)).map(x=>tr([x.time,'信息',s.id,x.action+'：'+x.target]))])}`);
 if(active==='debug')body=serviceDebugPage(s,m);
-if(active==='ops')body=`${panel('运维操作',`<div class="steps-flow"><div class="flow-node"><strong>运行状态</strong>${statusBadge(s.status)}</div><div class="flow-node">${currentRoute.modern?`<strong>运行 / 期望实例</strong>${deployView.running(s)} / ${esc(s.instances)}`:`<strong>实例健康</strong> ${s.instances}/${s.instances} 健康`}</div><div class="flow-node"><strong>${currentRoute.modern?'模型版本':'当前版本'}</strong>${esc(m?.version||'—')}</div></div>${role==='vendor'&&!shared?`<div class="toolbar-end"><button class="btn" data-service-action="restart">重启实例</button> <button class="btn" data-service-action="scale">调整实例数</button>${s.status==='已暂停'?` <button class="btn" data-service-action="change-rg">修改资源组</button>`:''} <button class="btn danger" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'停止服务':'启动服务'}</button></div>`:'<div class="banner">共享服务当前只读，运维操作由所属厂商执行。</div>'}`)}${panel('运维任务记录',table(['时间','操作人','操作','结果'],currentRoute.modern?deployView.operationRows(s):db.logs.filter(x=>x.target?.includes(s.name)||x.target?.includes(s.id)).map(x=>tr([x.time,x.actor,x.action,statusBadge('已完成')])),'暂无运维操作记录。'))}`;
-const heading=currentRoute.modern
-  ?head(esc(s.name),'',`<button type="button" class="btn di-call" data-di="call" ${s.status==='运行中'?'':'disabled title="服务运行后可查看调用地址"'}>查看调用地址</button>`)
-  :head(s.name,`服务详情 · ${s.id} · 所属厂商 ${s.owner}`,btn('返回服务列表','route-deployments','soft'))
+if(active==='ops')body=`${panel('运维操作',`<div class="steps-flow"><div class="flow-node"><strong>运行状态</strong>${statusBadge(s.status)}</div><div class="flow-node"><strong>实例健康</strong> ${s.instances}/${s.instances} 健康</div><div class="flow-node"><strong>当前版本</strong>${esc(m?.version||'—')}</div></div>${role==='vendor'&&!shared?`<div class="toolbar-end"><button class="btn" data-service-action="restart">重启实例</button> <button class="btn" data-service-action="scale">调整实例数</button>${s.status==='已停止'?` <button class="btn" data-service-action="change-rg">修改资源组</button>`:''} <button class="btn danger" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'停止服务':'启动服务'}</button></div>`:'<div class="banner">共享服务当前只读，运维操作由所属厂商执行。</div>'}`)}${panel('运维任务记录',table(['时间','操作人','操作','结果'],db.logs.filter(x=>x.target?.includes(s.name)||x.target?.includes(s.id)).map(x=>tr([x.time,x.actor,x.action,statusBadge('已完成')])),'暂无运维操作记录。'))}`;
+const heading=head(s.name,`服务详情 · ${s.id} · 所属厂商 ${s.owner}`,btn('返回服务列表','route-deployments','soft'))
 return `${heading}${tabbar}${body}`}
 
 function appDetail(id){const a=appById(id);if(!a)return head('应用不存在','');if(role!=='sys')return head('无权查看','应用接入与详情仅系统管理员可查看。',btn('返回应用列表','route-apps','soft'));const canManage=role==='sys';const linked=appLinkedServices(a);const actionButtons=canManage?`<button class="btn danger" data-action="delete-app" data-id="${a.id}">删除</button> <button class="btn" data-action="toggle-app" data-id="${a.id}">${a.status==='已停用'?'启用':'禁用'}</button> <button class="btn primary" data-action="edit-app" data-id="${a.id}">编辑</button>`:btn('返回应用列表','route-apps','soft');const rows=linked.map((s,i)=>tr([`<button class="link" data-action="service-detail" data-id="${s.id}">${esc(s.name)}</button>`,'模型推理服务',(12680+i*231).toLocaleString(),(2845600+i*14200).toLocaleString(),s.created||a.created||'—',canManage?`<button class="link" data-action="revoke-service" data-app="${a.id}" data-id="${s.id}">取消关联</button>`:'只读']));const dailyCalls=Number(a.dailyCalls||a.quota||0).toLocaleString(),dailyTokens=Number(a.dailyTokens||0).toLocaleString();return `${head(a.name,`应用编号 ${a.id}`,actionButtons)}${panel('基本信息',`<div class="detail-grid">${[['应用名称',a.name],['应用来源',a.source||'手动创建'],['绑定智能体应用',a.agentAppName||'—'],['状态',statusBadge(appStatusLabel(a))],['关联服务',a.serviceScope==='all'?'全部服务':'指定服务'],['限流策略',a.rateMode||'限流应用'],['单服务峰值并发限制',a.maxConcurrent||'—'],['AppCode',`<span id="appCodeValue">${esc(maskAppCode(a.appCode))}</span> <button class="link" data-action="reveal-app-code" data-id="${a.id}">显示</button>`],['已用 / 总日调用次数',`0 / ${dailyCalls||'—'}`],['已用 / 总日消耗 Token 数',`0 / ${dailyTokens||'—'}`],['创建人',a.createdBy||a.owner||'conf_admin'],['创建时间',a.created||'—'],['更新时间',a.updated||a.created||'—'],['过期时间',a.expires||'2099-12-31 23:59:59'],['IP限制',a.ipAllowlist||'—'],['应用描述',a.purpose||'—']].map(x=>`<div class="detail"><label>${x[0]}</label><strong>${x[1]}</strong></div>`).join('')}</div>`)}${panel('关联服务',`<div class="table-tools"><span class="readonly">应用当前关联 ${linked.length} 个服务</span>${canManage?btn('＋ 关联服务','manage-app-services','soft',`data-id="${a.id}"`):''}</div>${table(['服务名称','类型','当日累计调用次数','当日累计消耗 Token 数','关联时间','操作'],rows,'暂无关联服务。')}`)}${panel('调用凭证',`<div class="callout">${a.key==='尚未生成'?'关联至少一个服务后生成调用凭证。':`AppCode：${esc(maskAppCode(a.appCode))}　调用密钥：<strong>${esc(a.key)}</strong>　凭证仅用于原型演示。`}</div>${canManage?`<div class="toolbar-end"><button class="btn" data-action="rotate-key" data-id="${a.id}">轮换密钥</button></div>`:''}`)}${panel('调用统计',table(['时间','调用量','成功率','平均响应'],[tr(['今日','12,680','99.4%','438 ms']),tr(['近 7 日','86,239','99.1%','462 ms'])]))}`}
@@ -4209,8 +4165,8 @@ const usageView=(()=>{
     const original=document.querySelector('#nav a[href="#/stats"]')
     if(!original)return
     original.classList.toggle('active',currentRoute.page==='stats'&&!currentRoute.statsV3)
-    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">原版</span>')
-    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.statsV3?'active':''}" href="#/stats-v3">${icon('usage')}<span class="nav-text">调用统计</span><span class="nav-text dp-tag">V3</span></a>`)
+    original.insertAdjacentHTML('beforeend','<span class="nav-text dp-tag">旧版</span>')
+    original.insertAdjacentHTML('afterend',`<a class="nav-link dp-menu ${currentRoute.statsV3?'active':''}" href="#/stats-v3">${icon('usage')}<span class="nav-text">调用统计</span><span class="nav-text dp-tag">新版</span></a>`)
   }
   // 时长与 Token 分别判断完整性。旧记录仅有总量时不拆分，不用正文长度估算。
   const valid=v=>Number.isFinite(v)&&v>=0
@@ -4255,7 +4211,7 @@ const usageView=(()=>{
     return {at,startAt:at-ms,requestId,appId:pair.app,channel:'AppCode',status,ms,ttftMs,inputTokens,outputTokens,simulated:true}
   }
   function activities(now=Date.now()){
-    const histories=new Map(db.deployments.map(s=>[s.id,[...(s.activity||[])]]))
+    const histories=new Map(db.deployments.map(s=>[s.id,[...serviceDemo.history(s,now),...(s.activity||[])]]))
     const usage=new Map()
     const quota=(a,id,at)=>{
       const key=JSON.stringify([a.id,a.rateMode==='限流服务'?id:'',new Date(at).setHours(0,0,0,0)])
@@ -4278,7 +4234,7 @@ const usageView=(()=>{
       const rows=histories.get(pair?.service)
       if(!rows||!Array.isArray(pair.times))continue
       byPair.set(JSON.stringify([pair.service,pair.app]),pair)
-      // 解绑、停用和暂停只影响后续请求，历史仍归原应用。
+      // 解绑、停用和停止只影响后续请求，历史仍归原应用。
       pair.times.forEach((at,i)=>{if(valid(at)&&at<=now)rows.push(sampleCall(pair,at,i))})
     }
     for(const [id,raw] of histories){
@@ -4292,6 +4248,8 @@ const usageView=(()=>{
     for(const a of db.apps){
       if(appView.status(a)!=='已接入'||!a.appCode)continue
       for(const s of appView.linked(a)){
+        if(appView.blocked(a,s.id))continue
+        const caps=appView.limitsFor(a,s.id)
         const deployed=model(s.model)
         if(deployView.running(s)<1||deployed?.status!=='已上架')continue
         const key=JSON.stringify([s.id,a.id])
@@ -4306,7 +4264,7 @@ const usageView=(()=>{
         let at=now-Math.floor(Math.min(20000,(now-since)/3)*Math.random())
         while(at>Math.max(since,now-10*day)){
           const r=sampleCall(pair,at,pair.times.length+recent.length),used=quota(a,s.id,at)
-          if(r.startAt>=since&&used.calls<limit(a.dailyCalls)&&used.tokens+quantities(r).tokens<=limit(a.dailyTokens)){
+          if(r.startAt>=since&&used.calls<limit(caps.dailyCalls)&&used.tokens+quantities(r).tokens<=limit(caps.dailyTokens)){
             recent.push(at)
             histories.get(s.id).push(r)
             account(s.id,r)
@@ -4431,7 +4389,7 @@ const usageView=(()=>{
     const topics=[
       detail?['如何核对单次请求？','按结束时间分组。点击「查看请求」只看该时段，点击「逐次请求」查看整个查询范围。可按状态码筛选，再用请求编号核对服务指标的调用明细。']:
       ['统计范围和时间怎么算？','顶部展示全部本地记录的近 7 × 24 小时和累计用量。下方默认查近一小时，时间按请求结束时间计算。自定义含结束分钟，最晚到当前时刻。'],
-      ['模拟调用从哪里来？','原型为已接入应用和已关联的运行中服务生成演示请求。编号以 demo- 开头，可在应用用量、服务指标和日志中核对。只影响演示用量，不会请求真实服务。'],
+      ['模拟调用从哪里来？','原型为运行中的应用及其关联的运行中服务生成演示请求。编号以 demo- 开头，可在应用用量、服务指标和日志中核对。只影响演示用量，不会请求真实服务。'],
       ['哪些请求算一次调用？','应用请求按应用编号归属，在线调试归入「体验调试」。排除 401、403、429 及运维、压测和拨测记录。一个服务关联多个应用也只按实际请求计数，解绑或停用不清除已有记录。'],
       ['失败率怎么算？','计入统计的请求中，状态码非 200 计为失败。失败率 = 失败量 ÷ 调用量。例如总共调用 24 次、失败 22 次，失败率为 91.67%。未发生调用时不计算比例。'],
       ['为什么与应用和服务指标不同？','核对应用用量时，选同一应用和「今日」。应用近 7 日按自然日统计，此处近一周回看 168 小时。服务响应含调试和被过滤的状态码，QPS 另排除 404。'],
@@ -5085,7 +5043,7 @@ function submitForm(form,submitter){const data=new FormData(form);if(form.id==='
     deployedModel.updated=new Date().toISOString().slice(0,10);
   }
   const previewTarget=currentRoute.modern?svc.name+' · '+svc.id:expModel.name+' '+expModel.version
-  addLog(exp.enabled?'保存模型预览配置':currentRoute.modern?'使用默认问答预览':'关闭模型预览配置',previewTarget+(exp.enabled?' · '+exp.expType+' / '+exp.subType:''))
+  addLog(exp.enabled?'保存模型预览配置':'关闭模型预览配置',previewTarget+(exp.enabled?' · '+exp.expType+' / '+exp.subType:''))
   addLog('新建部署服务',svc.name)
   try{saveDB()}catch(error){
     if(!previous)throw error
@@ -5662,7 +5620,7 @@ function evalTableHtml(){
 function evalCenterPage(){
   if(!can('eval-center'))return head('无权访问','仅系统管理员可开展模型评估检测。',btn('返回首页','route-dashboard','soft'));
   const all=evalCandidates(),f=evalFilterState(),vendors=[...new Set(all.map(m=>m.owner))];
-  const stats=[['已部署模型',all.length,'跨 '+vendors.length+' 家厂商'],['待自动评估',all.filter(m=>!m.evaluation?.detection?.at).length,'尚未执行自动评估'],['待确认',all.filter(m=>evalStatusOf(m)==='待确认').length,'初评结果待人工核对'],['已确认通过',all.filter(m=>evalStatusOf(m)==='已通过').length,'可正式对外服务'],['未通过',all.filter(m=>evalStatusOf(m)==='未通过').length,'已暂停预览与服务']];
+  const stats=[['已部署模型',all.length,'跨 '+vendors.length+' 家厂商'],['待自动评估',all.filter(m=>!m.evaluation?.detection?.at).length,'尚未执行自动评估'],['待确认',all.filter(m=>evalStatusOf(m)==='待确认').length,'初评结果待人工核对'],['已确认通过',all.filter(m=>evalStatusOf(m)==='已通过').length,'可正式对外服务'],['未通过',all.filter(m=>evalStatusOf(m)==='未通过').length,'已停止预览与服务']];
   const filters=`<div class="toolbar"><input class="input" id="evalQ" placeholder="搜索模型名称 / 编号" value="${esc(f.q)}"><select class="select" id="evalVendor"><option value="">全部厂商</option>${vendors.map(v=>`<option ${f.vendor===v?'selected':''}>${esc(v)}</option>`).join('')}</select><select class="select" id="evalStatus"><option value="">全部评估状态</option>${['待评估','待确认','已通过','未通过'].map(s=>`<option ${f.status===s?'selected':''}>${s}</option>`).join('')}</select></div>`;
   return head('模型评估检测','对已完成部署的跨厂商模型开展平台检测与功能安全评估，评估结论联动服务运行状态。')
     +statsCards(stats)
@@ -5727,14 +5685,14 @@ function applyEvalStatus(m,conclusion){
   m.evaluation.blocked=conclusion==='不通过'
   for(const s of db.deployments.filter(s=>s.model===m.id&&!s.deploymentV3)){
     if(conclusion==='不通过'){
-      if(!['启动中','运行中'].includes(s.status))continue
-      s.status='已暂停'
+      if(s.status==='已停止')continue
+      s.status='已停止'
       s.suspendedByEval=true
-      deployView.record(s,'评估未通过，暂停服务')
+      deployView.record(s,'评估未通过，停止服务')
     }else if(s.suspendedByEval){
       // 显式清除标记，使其他标签页合并更新后也能解除评估限制。
       s.suspendedByEval=false
-      if(s.status!=='已暂停'||serviceStartRestriction(s))continue
+      if(s.status!=='已停止'||serviceStartRestriction(s))continue
       s.status='运行中'
       deployView.record(s,'启动服务')
     }
@@ -5798,7 +5756,7 @@ function saveEvaluation(id,finalSubmit){
     m.evaluation={...prev,status:conclusion==='不通过'?'未通过':'已通过',items,conclusion,opinion,evaluator:'系统管理员',evaluatedAt:time,confirmedAt:time,confirmedBy:'系统管理员',modifiedCount,reportNo:prev.reportNo||('EV-'+String(Date.now()).slice(-6)),recheckNeeded:false};
     applyEvalStatus(m,conclusion);
     m.flow=m.flow||[];
-    m.flow.push({step:'评估确认完成',actor:'系统管理员',time,note:`确认结论 ${conclusion}，人工修改 ${modifiedCount} 项，报告 ${m.evaluation.reportNo}${conclusion==='不通过'?'，关联部署服务已暂停':''}`});
+    m.flow.push({step:'评估确认完成',actor:'系统管理员',time,note:`确认结论 ${conclusion}，人工修改 ${modifiedCount} 项，报告 ${m.evaluation.reportNo}${conclusion==='不通过'?'，关联部署服务已停止':''}`});
     addLog('确认模型评估报告',m.name);
   }else{
     m.evaluation={...prev,status:'待确认',items,opinion};
@@ -5876,7 +5834,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='dictForm')return;e.prev
 document.addEventListener('submit',e=>{if(e.target.id!=='inferNameForm')return;e.preventDefault();if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}const s=service(e.target.dataset.id);if(!s)return;const d=new FormData(e.target),get=k=>String(d.get(k)||'').trim(),applyName=get('applyName'),appSystem=get('appSystem'),custom=get('customName');if(!applyName){toast('请输入申请名称');return}if(!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,40}$/.test(applyName)){toast('申请名称仅支持中英文、数字、空格、下划线、中划线和小数点，40 字以内');return}if(!appSystem){toast('请选择应用系统名称');return}if(custom&&!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,20}$/.test(custom)){toast('自定义仅支持中英文、数字、空格、下划线、中划线和小数点，20 字以内');return}const serial=s.serial||s.inferName?.serial||nextDeploySerial(),full=composeInferName({serial,applyName,appSystem,custom});if(full.length>80){toast('推理服务名称总长度不能超过 80 个字符');return}if(full!==s.name&&inferNameExists(full)){toast('推理服务名称已存在，请修改自定义后缀');return}s.serial=serial;s.inferName={serial,applyName,appSystem,custom};s.name=full;s.updated=new Date().toISOString().slice(0,10);addLog('修改推理服务名称',full);saveDB();closeModal();render();toast('推理服务名称已修改');});
 document.addEventListener('input',e=>{if(e.target.id==='deployCustomName'){if(e.target.value.startsWith('-'))e.target.value=e.target.value.replace(/^-+/,'');e.target.classList.remove('invalid-field');deploySyncInferName()}if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({serial:service(currentRoute.id)?.serial||service(currentRoute.id)?.inferName?.serial||'',applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
 document.addEventListener('change',e=>{if(e.target.id==='deployAppSystem')deploySyncInferName();if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({serial:service(currentRoute.id)?.serial||service(currentRoute.id)?.inferName?.serial||'',applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
-function render(){currentRoute=parseRoute();if(!can(currentRoute.page)||(role==='vendor'&&currentRoute.page==='service'&&!visibleItems([service(currentRoute.id)].filter(Boolean),'部署服务').length)){currentRoute={page:'dashboard',id:null};history.replaceState(null,'','#/dashboard')}renderNav();document.querySelector('#breadcrumb').textContent=currentRoute.page==='dashboard'?(role==='sys'?'系统管理首页':role==='security'?'授权管理首页':role==='audit'?'安全审计工作台':'首页'):(labels[currentRoute.page]||'工作台');const roleSelect=document.querySelector('#roleSelect');if(roleSelect)roleSelect.value=role==='vendor'?({A厂商:'vendor-a',B厂商:'vendor-b',C厂商:'vendor-c'}[db.unit]||'vendor-a'):role;document.querySelector('#roleName').textContent=role==='vendor'?db.unit+'用户':roles[role];document.querySelector('#roleSelect').dataset.currentRole=role;document.querySelector('#avatar').textContent=roleAvatars[role];document.querySelector('#orgChip').textContent=role==='vendor'?db.unit:'平台管理';const p=currentRoute.page;const _tm=document.querySelector('#tuningMenuToggle');if(_tm)_tm.style.display=role==='vendor'?'':'none';let html='';if(currentRoute.statsV3)html=usageView.page();else if(currentRoute.accessV3)html=appView.page();else switch(p){case'dashboard':html=dashboard();break;case'models':html=modelsPage();break;case'model':html=modelDetail(currentRoute.id);break;case'experience':html=experiencePage(currentRoute.id);break;case'exp-config':html=expConfigPage(currentRoute.id);break;case'lineage':html=lineagePage(currentRoute.id);break;case'datasets':html=datasetsPage();break;case'upload':html=uploadPage(currentRoute.id);break;case'approvals':html=approvalsPage();break;case'review':{const m=model(currentRoute.id),stage={sys:'系统管理员审核中',security:'授权审批中'}[role];html=!m?head('申请不存在',''):!stage?head('无权查看','当前角色没有模型上架审核权限。')+btn('返回首页','route-dashboard','soft'):m.status!==stage?head('当前申请不在你的处理环节',esc(m.name)+' · 当前状态：'+m.status)+'<div class="banner">该申请还未流转到你的处理环节，请在「审核管理」中查看进度。</div>'+btn('返回审核管理','route-approvals','soft'):reviewPage(m);break}case'review-detail':html=reviewDetailPage(model(currentRoute.id));break;case'tasks':html=tasksPage();break;case'dev-env':case'incremental':case'supervised':case'preference':case'distillation':case'compression':case'evaluation':html=tuningPage(p);break;case'train-jobs':html=tasksPage();break;case'task-new':html=taskForm();break;case'task':html=taskDetail(currentRoute.id);break;case'deployments':html=deploymentsPage();break;case'service':html=serviceDetailPage(currentRoute.id);break;case'deploy-new':html=deployForm();break;case'apps':html=appsPage();break;case'app-new':html=appForm();break;case'app':html=appDetail(currentRoute.id);break;case'stats':html=statsPage();break;break;case'vendors':html=vendorAdminPage();break;case'physical-hosts':html=physicalHostsPage();break;case'dicts':html=dictsPage();break;case'eval-center':html=evalCenterPage();break;case'model-eval':html=modelEvalPage(currentRoute.id);break;case'rg-new':html=rgNewPage();break;case'alert':html=alertDetailPage(currentRoute.id);break;case'alert-rule-new':html=alertRulePage(null);break;case'alert-rule-edit':html=alertRulePage(currentRoute.id);break;case'alert-rule':html=alertRuleDetailPage(currentRoute.id);break;case'resource-groups':html=resourceGroupsPage();break;case'resource-group':html=resourceGroupDetail(currentRoute.id);break;case'alerts':html=alertsPage();break;case'audit':html=auditPage();break;case'assets':html=assetsPage(currentRoute.id);break;default:html=notFoundPage()}const app=document.querySelector('#app')
+function render(){currentRoute=parseRoute();if(!can(currentRoute.page)||(role==='vendor'&&currentRoute.page==='service'&&!visibleItems([service(currentRoute.id)].filter(Boolean),'部署服务').length)){currentRoute={page:'dashboard',id:null};history.replaceState(null,'','#/dashboard')}renderNav();document.querySelector('#breadcrumb').textContent=currentRoute.page==='dashboard'?(role==='sys'?'系统管理首页':role==='security'?'授权管理首页':role==='audit'?'安全审计工作台':'首页'):(labels[currentRoute.page]||'工作台');const roleSelect=document.querySelector('#roleSelect');if(roleSelect)roleSelect.value=role==='vendor'?({A厂商:'vendor-a',B厂商:'vendor-b',C厂商:'vendor-c'}[db.unit]||'vendor-a'):role;document.querySelector('#roleName').textContent=role==='vendor'?db.unit+'用户':roles[role];document.querySelector('#roleSelect').dataset.currentRole=role;document.querySelector('#avatar').textContent=roleAvatars[role];document.querySelector('#orgChip').textContent=role==='vendor'?db.unit:'平台管理';const p=currentRoute.page;const _tm=document.querySelector('#tuningMenuToggle');if(_tm)_tm.style.display=role==='vendor'?'':'none';let html='';if(currentRoute.statsV3)html=usageView.page();else if(currentRoute.accessV3)html=appView.page();else switch(p){case'external-grants':html=externalGrantsPage();break;case'external-catalog':html=externalCatalog.page();break;case'access-requests':html=accessRequestsPage();break;case'dashboard':html=dashboard();break;case'models':html=modelsPage();break;case'model':html=modelDetail(currentRoute.id);break;case'experience':html=experiencePage(currentRoute.id);break;case'exp-config':html=expConfigPage(currentRoute.id);break;case'lineage':html=lineagePage(currentRoute.id);break;case'datasets':html=datasetsPage();break;case'upload':html=uploadPage(currentRoute.id);break;case'approvals':html=approvalsPage();break;case'review':{const m=model(currentRoute.id),stage={sys:'系统管理员审核中',security:'授权审批中'}[role];html=!m?head('申请不存在',''):!stage?head('无权查看','当前角色没有模型上架审核权限。')+btn('返回首页','route-dashboard','soft'):m.status!==stage?head('当前申请不在你的处理环节',esc(m.name)+' · 当前状态：'+m.status)+'<div class="banner">该申请还未流转到你的处理环节，请在「审核管理」中查看进度。</div>'+btn('返回审核管理','route-approvals','soft'):reviewPage(m);break}case'review-detail':html=reviewDetailPage(model(currentRoute.id));break;case'tasks':html=tasksPage();break;case'dev-env':case'incremental':case'supervised':case'preference':case'distillation':case'compression':case'evaluation':html=tuningPage(p);break;case'train-jobs':html=tasksPage();break;case'task-new':html=taskForm();break;case'task':html=taskDetail(currentRoute.id);break;case'deployments':html=deploymentsPage();break;case'service':html=serviceDetailPage(currentRoute.id);break;case'deploy-new':html=deployForm();break;case'apps':html=appsPage();break;case'app-new':html=appForm();break;case'app':html=appDetail(currentRoute.id);break;case'stats':html=statsPage();break;break;case'vendors':html=vendorAdminPage();break;case'physical-hosts':html=physicalHostsPage();break;case'dicts':html=dictsPage();break;case'eval-center':html=evalCenterPage();break;case'model-eval':html=modelEvalPage(currentRoute.id);break;case'rg-new':html=rgNewPage();break;case'alert':html=alertDetailPage(currentRoute.id);break;case'alert-rule-new':html=alertRulePage(null);break;case'alert-rule-edit':html=alertRulePage(currentRoute.id);break;case'alert-rule':html=alertRuleDetailPage(currentRoute.id);break;case'resource-groups':html=resourceGroupsPage();break;case'resource-group':html=resourceGroupDetail(currentRoute.id);break;case'alerts':html=alertsPage();break;case'audit':html=auditPage();break;case'assets':html=assetsPage(currentRoute.id);break;default:html=notFoundPage()}const app=document.querySelector('#app')
 app.innerHTML=currentRoute.accessV3?`<div class="dp-view dp-v3 av-view">${html}</div>`:currentRoute.modern?`<div class="dp-view dp-${p} dp-${currentRoute.variant}">${html}</div>`:html
 if(p==='upload'&&currentRoute.id)prefillModelWizard(currentRoute.id);if(p==='deploy-new'&&!currentRoute.modern){setupInferNameField();deploySyncInferName()}
 decorateHelp(app)
@@ -5908,38 +5866,11 @@ if(['toggle-app','delete-app','confirm-delete-app','edit-app','manage-app-servic
 }
 if(action==='toggle-app'){const ap=appById(id);if(!ap||!(role==='sys'||(role==='vendor'&&ap.owner===db.unit))){toast('只有系统管理员或应用所属厂商可以提交应用启用或禁用');return}const next=ap.status==='已停用'?'启用':'禁用';db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'应用状态变更授权',summary:`应用 ${ap.name} 申请${next}`,requester:role==='sys'?'系统管理员':db.unit+'用户',requestRole:role,approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{toggleApp:{id:ap.id,action:next}}});addLog(`提交应用${next}审批`,ap.name);saveDB();render();toast(`应用${next}申请已提交，需授权管理员审批通过后生效`)}else if(action==='delete-app'){const a=appById(id);if(!a||!(role==='sys'||(role==='vendor'&&a.owner===db.unit))){toast('只有系统管理员或应用所属厂商可以删除应用');return}openModal('删除应用',`<p>确定删除“${esc(a.name)}”及其关联配置吗？</p><div class="toolbar-end"><button class="btn" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-delete-app" data-id="${a.id}">确认删除</button></div>`)}else if(action==='confirm-delete-app'){const a=appById(id);if(!a||!(role==='sys'||(role==='vendor'&&a.owner===db.unit)))return;db.apps=db.apps.filter(x=>x.id!==id);addLog('删除应用',a.name);saveDB();closeModal();go('apps');toast('应用已删除')}else if(action==='edit-app'){const a=appById(id);if(!a||!(role==='sys'||(role==='vendor'&&a.owner===db.unit)))return;openModal('编辑应用',`<form id="appEditForm" data-id="${a.id}"><label class="field"><span>应用名称 *</span><input class="input" name="name" maxlength="30" required value="${esc(a.name)}"></label><label class="field" style="margin-top:12px"><span>IP限制</span><textarea class="textarea" name="ipAllowlist">${esc(a.ipAllowlist||'')}</textarea></label><label class="field" style="margin-top:12px"><span>应用描述</span><textarea class="textarea" name="purpose" maxlength="200">${esc(a.purpose||'')}</textarea></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn primary" type="submit">保存</button></div></form>`)}else if(action==='manage-app-services'){const a=appById(id),available=(role==='sys'?db.deployments:visibleItems(db.deployments,'部署服务')).filter(x=>x.status==='运行中'||(a?.services||[]).includes(x.id));if(!a||!(role==='sys'||(role==='vendor'&&a.owner===db.unit)))return;openModal('关联服务',`<form id="appServicesForm" data-id="${a.id}"><p class="field-help">选择需要由此应用调用的在线推理服务。</p><div class="app-service-manage-list">${available.map(s=>`<label><input type="checkbox" name="services" value="${s.id}" ${(a.serviceScope==='all'||(a.services||[]).includes(s.id))?'checked':''}><span>${esc(s.name)}${s.status!=='运行中'?'（已停止）':''}</span><small>${esc(model(s.model)?.name||'')} · ${esc(s.owner)}</small></label>`).join('')||'<div class="empty">当前没有可关联的模型部署服务</div>'}</div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" ${available.length?'':'disabled'}>保存关联</button></div></form>`)}else if(action==='reveal-app-code'){const a=appById(id),node=document.querySelector('#appCodeValue');if(a&&node){const showing=el.dataset.revealed==='true';node.textContent=showing?maskAppCode(a.appCode):a.appCode;el.dataset.revealed=String(!showing);el.textContent=showing?'显示':'隐藏'}}else if(action==='revoke-service'){const a=appById(el.dataset.app);if(!a||!(role==='sys'||(role==='vendor'&&a.owner===db.unit)))return;if(a.serviceScope==='all')a.services=appLinkedServices(a).map(s=>s.id);a.services=(a.services||[]).filter(x=>x!==id);a.serviceScope='selected';if(!a.services.length){a.key='尚未生成';a.status='待接入授权'}else a.status='已接入';a.updated=new Date().toLocaleString('zh-CN',{hour12:false});addLog('取消应用服务关联',`${a.name} → ${service(id)?.name||id}`);saveDB();render();toast('已取消服务关联')}else if(action==='route-app-new'){go('app-new')}});
 document.addEventListener('click',e=>{const st=e.target.closest('[data-stats-tab]');if(st){window.statsTab=st.dataset.statsTab;render();return}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action,id=el.dataset.id;if(a==='dataset-add'){const b=document.querySelector('[data-dataset=add]');if(b)b.click();else openModal('新增数据集',`<form id="datasetForm"><div class="field"><label>数据集名称</label><input class="input" name="name" required></div><div class="field"><label>用途</label><select class="select" name="purpose"><option>微调</option><option>评估</option></select></div><div class="field"><label>样本数</label><input class="input" name="count" type="number" value="100"></div><div class="toolbar-end"><button class="btn primary" type="submit">保存数据集</button></div></form>`);return}if(a==='close-modal'){closeModal();return}if(a==='save-model-ops'){const mm=model(id);if(!mm||role!=='vendor'||mm.owner!==db.unit)return;const panel=document.querySelector('.op-detail');if(!panel)return;let bad=false,firstBad=null;const mark=el=>{bad=true;el.classList.add('invalid-field');if(!firstBad)firstBad=el};panel.querySelectorAll('[data-op-req]').forEach(el=>{if(!String(el.value||'').trim())mark(el)});panel.querySelectorAll('[data-op-req-group]').forEach(g=>{if(![...g.querySelectorAll('input[type="checkbox"]')].some(i=>i.checked))mark(g)});if(bad){if(firstBad&&firstBad.focus)firstBad.focus();toast('请完善必填项后再保存');return}const opKey=panel.dataset.opKey||window.modelOpTab||'pretrain';mm.config=mm.config||{};mm.config.op=mm.config.op||{};mm.config.op[opKey]=collectOpConfig(panel);mm.opsConfigured=true;mm.updated=new Date().toISOString().slice(0,10);addLog('保存操作配置',mm.name);saveDB();render();toast('操作配置已保存');return}if(a==='alloc-cards'){openModelAllocModal(id);return}if(a==='dashboard-refresh'){render();toast('数据看板已刷新');return}if(a==='model-versions'){if(!modelHasVersionHistory(model(id))){toast('单纯上传的模型暂无版本历史');return}openVersionHistory(id);return}
-if(a==='version-view'){closeModal();go('model/'+id);return}if(a==='version-current'){const vm=model(id);if(!vm||role!=='vendor'||vm.owner!==db.unit||vm.status!=='已上架'){toast('仅模型所属厂商可将已上架版本设为当前版本');return}familyVersions(vm).forEach(x=>x.isCurrent=x.id===vm.id);addLog('设置当前模型版本',`${vm.name} ${vm.version}`);saveDB();closeModal();render();toast('已设为当前版本');return}if(a==='version-create'){createModelVersion(id);return}if(a==='model-config'){window.modelDetailTab='operations';go('model/'+id);return}if(a==='model'){go('model/'+id);return}if(a==='task'){go('task/'+id);return}if(a==='app'){go('app/'+id);return}if(a==='review'){go('review/'+id);return}if(a==='review-detail'){go('review-detail/'+id);return}if(a==='approve'){approve(id);return}if(a==='reject'){reject(id);return}if(a==='submit-model'){submitModel(id);return}if(a==='withdraw-model'){const m=model(id);if(!m||role!=='vendor'||m.owner!==db.unit||!['系统管理员审核中','授权审批中'].includes(m.status)){toast('当前申请不能撤回');return}openModal('撤回上架申请',`<p>确认撤回“${esc(m.name)}”的申请吗？撤回后返回草稿，可编辑并重新提交。</p><div class="toolbar-end"><button class="btn" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-withdraw-model" data-id="${m.id}">确认撤回并编辑</button></div>`);return}if(a==='confirm-withdraw-model'){const m=model(id);if(!m||role!=='vendor'||m.owner!==db.unit)return;m.status='草稿';m.updated=new Date().toISOString().slice(0,10);m.leaderNote='';m.authNote='';m.leaderReviewedAt='';m.authReviewedAt='';m.approvedQuota=null;m.flow=m.flow||[];m.flow.push({step:'厂商撤回申请',actor:db.unit+'用户',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'确认撤回，返回草稿编辑'});addLog('撤回上架申请',m.name);saveDB();closeModal();go('model/'+id);toast('申请已撤回，可编辑后重新提交');return}if(a==='workflow-trace'){const m=model(id);if(!m)return;openWorkflowTrace(m);return}if(a==='edit-model'){const m=model(id);if(!m)return;if(m.status==='草稿'){window.editWizardModel=m.id;modelWizardStep=1;go('upload/'+m.id);return}openModal('编辑模型资料',`<form id="editModelForm" data-model="${m.id}"><label class="field">模型用途描述<textarea class="input" name="desc">${esc(m.desc||'')}</textarea></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn primary" type="submit">保存修改</button></div></form>`);return}if(a==='update-model-docs'){updateModelDocs(model(id));return}if(a==='finish-task'){const t=db.tasks.find(x=>x.id===id);if(role!=='vendor'||t?.owner!==db.unit){toast('此操作仅限任务所属厂商');return}finishTask(id);return}if(a==='route-task-new'&&el.dataset.kind){const types={incremental:'增量预训练',supervised:'有监督微调',preference:'偏好对齐',distillation:'模型蒸馏',compression:'压缩',evaluation:'评估'};go('task-new/kind_'+(types[el.dataset.kind]||'微调'));return}if(a==='make-version'){const t=db.tasks.find(x=>x.id===id);if(role!=='vendor'||t?.owner!==db.unit){toast('此操作仅限任务所属厂商');return}makeVersion(id);return}if(a.startsWith('route-')){const target=a.replace('route-','');const routeMap={upload:'upload',models:'models',approvals:'approvals',tasks:'tasks',task:'task-new/'+(el.dataset.id||''),'task-new':'task-new/'+(el.dataset.id||''),deployments:'deployments',deploy:'deploy-new/'+(el.dataset.id||''),'deploy-new':'deploy-new/'+(el.dataset.id||''),apps:'apps',app:'app-new','app-new':'app-new'};go(routeMap[target]||target);return}if(a==='toggle-service'||a==='confirm-v3-pause'){
-  const s=service(id)
-  if(!s)return
-  if(currentRoute.modern||a==='confirm-v3-pause'){
-    const {label,reason}=deployView.serviceControl(s)
-    if(a==='confirm-v3-pause')closeModal()
-    if(!currentRoute.modern||!label||label!==(a==='confirm-v3-pause'?'暂停':el.textContent)){
-      toast(reason||'当前无法执行此操作，请核对服务状态和权限');return
-    }
-    if(label==='暂停'&&a==='toggle-service'){
-      openModal('暂停服务',`<p>暂停「${esc(s.name)}」后，关联应用将无法调用此服务。确定暂停吗？</p>
-        <div class="toolbar-end">${btn('取消','close-modal','')}${btn('确认暂停','confirm-v3-pause','danger',`data-id="${esc(id)}"`)}</div>`)
-      const dialog=document.querySelector('#modalRoot .modal')
-      dialog.querySelector('.toolbar-end button').focus()
-      new MutationObserver((_,observer)=>{
-        if(!dialog.isConnected){observer.disconnect();el.focus()}
-      }).observe(document.querySelector('#modalRoot'),{childList:true})
-      return
-    }
-  }
-  if(!(role==='vendor'&&s.owner===db.unit)){toast('仅服务所属厂商可以启停服务');return}if(s.status==='启动中'){toast('服务启动中，请稍候');return}if(s.status==='运行中'){s.status='已暂停';deployView.record(s,'暂停服务');addLog('暂停服务',s.name);saveDB();render();toast('服务已暂停');return}const reason=serviceStartRestriction(s);if(reason||s.status==='已阻断')return toast(reason||'服务已阻断，暂不能启动。')
-  if(s.pendingListing){
-    s.status='启动中'
-    saveDB()
-    render()
-    finishStartupLater(s.id,true)
-    return
-  }
-  s.status='运行中';deployView.record(s,'启动服务');addLog('启动服务',s.name);saveDB();render();toast('服务已启动');return}if(a==='grant-service'){const ap=appById(el.dataset.app);if(role!=='sys'){toast('应用服务授权仅限系统管理员或所属厂商管理');return}if(role!=='sys'||!visibleItems([service(id)].filter(Boolean),'部署服务').length){toast('只能将管理员授权可见的服务关联到本单位应用');return}if(!ap.services.includes(id))ap.services.push(id);ap.status='已接入';if(ap.key==='尚未生成')ap.key='sk-demo-••••'+Math.random().toString(36).slice(2,4);addLog('授权模型服务',ap.name+' → '+service(id)?.name);saveDB();render();toast('服务授权成功，调用凭证已生成');return}if(a==='rotate-key'){const ap=appById(id);if(!ap||!(role==='sys'||(role==='vendor'&&ap.owner===db.unit))){toast('调用凭证仅限系统管理员或应用所属厂商管理');return}ap.key='sk-demo-••••'+Math.random().toString(36).slice(2,4);addLog('轮换调用凭证',ap.name);saveDB();render();toast('调用凭证已轮换');return}if(a==='service-preview'){const svc=service(id);if(!svc){toast('服务不存在');return}go('experience/'+encodeURIComponent(svc.model)+'/deployments');return}if(a==='demo-send'){document.querySelector('#demoReply').innerHTML='<div class="callout" style="margin-top:10px">演示响应：感谢提问，这是模型预览的模拟回答。</div>';return}if(a==='service-detail'){window.serviceDetailTab='info';go('service/'+id);return}if(a==='exp-config'){
+if(a==='version-view'){closeModal();go('model/'+id);return}if(a==='version-current'){const vm=model(id);if(!vm||role!=='vendor'||vm.owner!==db.unit||vm.status!=='已上架'){toast('仅模型所属厂商可将已上架版本设为当前版本');return}familyVersions(vm).forEach(x=>x.isCurrent=x.id===vm.id);addLog('设置当前模型版本',`${vm.name} ${vm.version}`);saveDB();closeModal();render();toast('已设为当前版本');return}if(a==='version-create'){createModelVersion(id);return}if(a==='model-config'){window.modelDetailTab='operations';go('model/'+id);return}if(a==='model'){go('model/'+id);return}if(a==='task'){go('task/'+id);return}if(a==='app'){go('app/'+id);return}if(a==='review'){go('review/'+id);return}if(a==='review-detail'){go('review-detail/'+id);return}if(a==='approve'){approve(id);return}if(a==='reject'){reject(id);return}if(a==='submit-model'){submitModel(id);return}if(a==='withdraw-model'){const m=model(id);if(!m||role!=='vendor'||m.owner!==db.unit||!['系统管理员审核中','授权审批中'].includes(m.status)){toast('当前申请不能撤回');return}openModal('撤回上架申请',`<p>确认撤回“${esc(m.name)}”的申请吗？撤回后返回草稿，可编辑并重新提交。</p><div class="toolbar-end"><button class="btn" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-withdraw-model" data-id="${m.id}">确认撤回并编辑</button></div>`);return}if(a==='confirm-withdraw-model'){const m=model(id);if(!m||role!=='vendor'||m.owner!==db.unit)return;m.status='草稿';m.updated=new Date().toISOString().slice(0,10);m.leaderNote='';m.authNote='';m.leaderReviewedAt='';m.authReviewedAt='';m.approvedQuota=null;m.flow=m.flow||[];m.flow.push({step:'厂商撤回申请',actor:db.unit+'用户',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'确认撤回，返回草稿编辑'});addLog('撤回上架申请',m.name);saveDB();closeModal();go('model/'+id);toast('申请已撤回，可编辑后重新提交');return}if(a==='workflow-trace'){const m=model(id);if(!m)return;openWorkflowTrace(m);return}if(a==='edit-model'){const m=model(id);if(!m)return;if(m.status==='草稿'){window.editWizardModel=m.id;modelWizardStep=1;go('upload/'+m.id);return}openModal('编辑模型资料',`<form id="editModelForm" data-model="${m.id}"><label class="field">模型用途描述<textarea class="input" name="desc">${esc(m.desc||'')}</textarea></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn primary" type="submit">保存修改</button></div></form>`);return}if(a==='update-model-docs'){updateModelDocs(model(id));return}if(a==='finish-task'){const t=db.tasks.find(x=>x.id===id);if(role!=='vendor'||t?.owner!==db.unit){toast('此操作仅限任务所属厂商');return}finishTask(id);return}if(a==='route-task-new'&&el.dataset.kind){const types={incremental:'增量预训练',supervised:'有监督微调',preference:'偏好对齐',distillation:'模型蒸馏',compression:'压缩',evaluation:'评估'};go('task-new/kind_'+(types[el.dataset.kind]||'微调'));return}if(a==='make-version'){const t=db.tasks.find(x=>x.id===id);if(role!=='vendor'||t?.owner!==db.unit){toast('此操作仅限任务所属厂商');return}makeVersion(id);return}if(a.startsWith('route-')){const target=a.replace('route-','');const routeMap={upload:'upload',models:'models',approvals:'approvals',tasks:'tasks',task:'task-new/'+(el.dataset.id||''),'task-new':'task-new/'+(el.dataset.id||''),deployments:'deployments',deploy:'deploy-new/'+(el.dataset.id||''),'deploy-new':'deploy-new/'+(el.dataset.id||''),apps:'apps',app:'app-new','app-new':'app-new'};go(routeMap[target]||target);return}if(a==='toggle-service')return serviceReviews.submit(service(id),el)
+if(a==='grant-service'){const ap=appById(el.dataset.app);if(role!=='sys'){toast('应用服务授权仅限系统管理员或所属厂商管理');return}if(role!=='sys'||!visibleItems([service(id)].filter(Boolean),'部署服务').length){toast('只能将管理员授权可见的服务关联到本单位应用');return}if(!ap.services.includes(id))ap.services.push(id);ap.status='已接入';if(ap.key==='尚未生成')ap.key='sk-demo-••••'+Math.random().toString(36).slice(2,4);addLog('授权模型服务',ap.name+' → '+service(id)?.name);saveDB();render();toast('服务授权成功，调用凭证已生成');return}if(a==='rotate-key'){const ap=appById(id);if(!ap||!(role==='sys'||(role==='vendor'&&ap.owner===db.unit))){toast('调用凭证仅限系统管理员或应用所属厂商管理');return}ap.key='sk-demo-••••'+Math.random().toString(36).slice(2,4);addLog('轮换调用凭证',ap.name);saveDB();render();toast('调用凭证已轮换');return}if(a==='service-preview'){const svc=service(id);if(!svc){toast('服务不存在');return}go('experience/'+encodeURIComponent(svc.model)+'/deployments');return}if(a==='demo-send'){document.querySelector('#demoReply').innerHTML='<div class="callout" style="margin-top:10px">演示响应：感谢提问，这是模型预览的模拟回答。</div>';return}if(a==='service-detail'){window.serviceDetailTab='info';go('service/'+id);return}if(a==='exp-config'){
   const fromList=currentRoute.page==='deployments'||location.hash.split('/')[3]==='deployments'
   go('exp-config/'+encodeURIComponent(id)+(fromList?'/deployments':''));return
-}if(a==='preview-model'){if(!modelCanPreview(model(id)))return toast('服务运行后可预览模型。');go('experience/'+encodeURIComponent(id));return}if(a==='preview-model-old'){openModal('模型预览',`<div class="callout">${model(id)?.name} ${model(id)?.version}。当前为演示模型，不连接真实推理服务。</div><div class="form-inline" style="margin-top:12px"><input class="input" id="demoPrompt" style="flex:1" placeholder="输入预览问题"><button class="btn primary" data-action="demo-send">发送</button></div><div id="demoReply"></div>`);return}if(a==='search-stats'){statsFilter.q=String(document.querySelector('#statsServiceSearch')?.value||'').trim();statsFilter.app=document.querySelector('#statsApp')?.value||'';render();toast('已按条件筛选，汇总指标同步更新');return}if(a==='refresh-stats'){statsFilter={q:'',app:''};render();toast('统计数据已刷新');return}if(a==='refresh-apps'){addLog('刷新应用列表','应用接入');saveDB();render();toast('应用列表已刷新');return}if(a==='export-stats'){const rows=[['服务名称','访问类型','调用量','失败量','失败率','调用Tokens','输入Tokens','输出Tokens','平均调用时长','平均首Token时延']];const q=(statsFilter.q||'').toLowerCase(),selected=statsFilter.app||'';const apps=role==='vendor'?own(db.apps):db.apps;apps.filter(x=>appStatusLabel(x)==='已接入'&&(!selected||x.id===selected)).forEach((x,i)=>appLinkedServices(x).forEach((svc,j)=>{if(q&&!`${svc.name} ${svc.owner||''} ${x.name} ${model(svc.model)?.name||''}`.toLowerCase().includes(q))return;rows.push([svc.name,'模型推理服务',[12680,8231,5802][(i+j)%3],[126,83,42][(i+j)%3],'0.99%','2845600','1120300','1725300','438 ms','82 ms'])}));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a1=document.createElement('a');a1.href=u;a1.download='调用统计明细.csv';a1.click();URL.revokeObjectURL(u);addLog('导出调用统计明细','CSV');saveDB();toast('CSV 统计明细已导出');return}if(a==='send-preview'){const inp=document.querySelector('#previewInput');document.querySelector('#previewAnswer').innerHTML=`<div class="callout" style="margin-top:10px"><b>预览问题：</b>${esc(inp.value)}<br><br><b>模型回复：</b>感谢提问，我可以根据提供的上下文生成回答。此处为预览模拟响应。</div>`;return}if(a==='toast'){toast(el.dataset.message);return}});
+}if(a==='preview-model'){if(!modelCanPreview(model(id)))return toast('服务运行并开启预览后可预览模型。');go('experience/'+encodeURIComponent(id));return}if(a==='preview-model-old'){openModal('模型预览',`<div class="callout">${model(id)?.name} ${model(id)?.version}。当前为演示模型，不连接真实推理服务。</div><div class="form-inline" style="margin-top:12px"><input class="input" id="demoPrompt" style="flex:1" placeholder="输入预览问题"><button class="btn primary" data-action="demo-send">发送</button></div><div id="demoReply"></div>`);return}if(a==='search-stats'){statsFilter.q=String(document.querySelector('#statsServiceSearch')?.value||'').trim();statsFilter.app=document.querySelector('#statsApp')?.value||'';render();toast('已按条件筛选，汇总指标同步更新');return}if(a==='refresh-stats'){statsFilter={q:'',app:''};render();toast('统计数据已刷新');return}if(a==='refresh-apps'){addLog('刷新应用列表','应用接入');saveDB();render();toast('应用列表已刷新');return}if(a==='export-stats'){const rows=[['服务名称','访问类型','调用量','失败量','失败率','调用Tokens','输入Tokens','输出Tokens','平均调用时长','平均首Token时延']];const q=(statsFilter.q||'').toLowerCase(),selected=statsFilter.app||'';const apps=role==='vendor'?own(db.apps):db.apps;apps.filter(x=>appStatusLabel(x)==='已接入'&&(!selected||x.id===selected)).forEach((x,i)=>appLinkedServices(x).forEach((svc,j)=>{if(q&&!`${svc.name} ${svc.owner||''} ${x.name} ${model(svc.model)?.name||''}`.toLowerCase().includes(q))return;rows.push([svc.name,'模型推理服务',[12680,8231,5802][(i+j)%3],[126,83,42][(i+j)%3],'0.99%','2845600','1120300','1725300','438 ms','82 ms'])}));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a1=document.createElement('a');a1.href=u;a1.download='调用统计明细.csv';a1.click();URL.revokeObjectURL(u);addLog('导出调用统计明细','CSV');saveDB();toast('CSV 统计明细已导出');return}if(a==='send-preview'){const inp=document.querySelector('#previewInput');document.querySelector('#previewAnswer').innerHTML=`<div class="callout" style="margin-top:10px"><b>预览问题：</b>${esc(inp.value)}<br><br><b>模型回复：</b>感谢提问，我可以根据提供的上下文生成回答。此处为预览模拟响应。</div>`;return}if(a==='toast'){toast(el.dataset.message);return}});
 document.addEventListener('click',e=>{const button=e.target.closest('#modelForm [data-model-submit]');if(button){e.preventDefault();submitForm(button.form,{value:button.dataset.modelSubmit});return}},true);
 document.addEventListener('click',e=>{const submit=e.target.closest('#appForm button[type="submit"]');if(!submit)return;e.preventDefault();try{const form=submit.form||document.querySelector('#appForm');if(!form){toast('创建表单未加载，请刷新页面重试');return}submitForm(form,{value:submit.value||''})}catch(error){console.error('创建应用失败',error);toast('创建应用失败，请检查必填项后重试')}} ,true);
 document.addEventListener('click',e=>{
@@ -5970,18 +5901,18 @@ document.addEventListener('change',e=>{if(e.target.id==='modelNetwork'){const i=
 document.addEventListener('change',e=>{if(e.target.id==='deployImageVersion'){return}if(e.target.id==='modelImageSelect'){syncModelImageVersions(e.target.value,'');return}if(e.target.name==='exportFile'||e.target.id==='exportFileName'||e.target.id==='exportPath'){syncImageExportBtn();return}if(e.target.name==='appSource'){const row=document.querySelector('#agentAppRow');if(row)row.hidden=e.target.value!=='agent';const n=document.querySelector('#appForm [name="name"]');if(n&&e.target.value==='manual'){n.readOnly=false}}if(e.target.id==='agentAppId'){const ag=(db.agentApps||[]).find(x=>x.id===e.target.value),n=document.querySelector('#appForm [name="name"]');if(ag&&n){n.value=ag.name;n.readOnly=true}}});
 document.addEventListener('change',e=>{if(e.target.id==='roleSelect'){const picked=e.target.value;if(picked.startsWith('vendor-')){const unit={'vendor-a':'A厂商','vendor-b':'B厂商','vendor-c':'C厂商'}[picked]||'A厂商',vendor=(db.vendors||[]).find(v=>v.name===unit);if(vendor&&vendor.status!=='启用'){toast('该厂商已停用，无法切换');e.target.value=role==='vendor'?({A厂商:'vendor-a',B厂商:'vendor-b',C厂商:'vendor-c'}[db.unit]||'vendor-a'):role;return}role='vendor';db.unit=unit;saveDB()}else if(allowedRoles.includes(picked))role=picked;else{toast('该演示角色已下线');e.target.value=role;return}statsFilter={q:'',app:''};localStorage.setItem('llm-demo-role',role);addLog('切换演示角色',role==='vendor'?db.unit+'用户':roles[role]);history.replaceState(null,'','#/dashboard');render();toast('当前身份：'+(role==='vendor'?db.unit+'用户':roles[role])+'；菜单与数据范围已更新')}if(e.target.id==='modelStatusFilter')refreshModelCards();if(e.target.id==='taskTypeFilter'){const v=e.target.value;document.querySelectorAll('#app table tbody tr').forEach(row=>row.hidden=!!v&&!row.textContent.includes(v))}if(e.target.id==='statsApp'){statsFilter.app=e.target.value;render()}if(e.target.id==='statsServiceSearch'){statsFilter.q=e.target.value.trim();render()}if(e.target.id==='taskType'){const type=e.target.value,sel=document.querySelector('#taskModel'),opts=taskModelOptions(type);if(sel){sel.innerHTML=opts||'<option value="">暂无支持该任务类型的模型</option>';sel.disabled=!opts}const submit=document.querySelector('#taskForm button[type="submit"]');if(submit)submit.disabled=!opts||!document.querySelector('#taskForm [name="dataset"]')?.options.length}});
 document.querySelector('#roleSelect').value=role;window.addEventListener('hashchange',()=>{
- const previous=currentRoute.modern||currentRoute.accessV3||currentRoute.statsV3
+ const previous=currentRoute.modern||currentRoute.accessV3||currentRoute.statsV3||currentRoute.page==='access-requests'||currentRoute.page==='external-catalog'
  render()
  if(previous||currentRoute.modern||currentRoute.accessV3||currentRoute.statsV3)window.scrollTo(0,0)
 });
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="app-request"]');if(!b)return;const r=(db.adminRequests||[]).find(x=>x.id===b.dataset.id);if(!r)return;const a=r.payload?.newApp||{};openModal('应用接入申请',`<div class="callout"><b>申请编号：</b>${esc(r.id)}<br><b>应用名称：</b>${esc(a.name||'—')}<br><b>提交人：</b>${esc(r.requester||'—')}<br><b>提交时间：</b>${esc(r.created||'—')}<br><b>状态：</b>${statusBadge(r.status)}<br><small>已提交授权管理员审批，通过后应用才会创建并生成调用凭证。</small></div><div class="toolbar-end"><button class="btn" data-action="close-modal">关闭</button></div>`)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-triad]');if(!b)return;const action=b.dataset.triad;if(action==='request'){const kind=b.dataset.kind;const approver=role==='sys'?'security':'sys';const id='ADM-'+String(Date.now()).slice(-5);db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id,kind,summary:kind==='高权限角色授予'?'为 user-018 授予跨厂商数据访问角色':kind==='权限策略调整'?'调整最小权限策略：收紧高权限菜单':'新增 / 调整平台授权范围',requester:roles[role],requestRole:role,approver,status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false})});addLog('提交管理角色变更申请',id+' '+kind);saveDB();render();toast('申请已提交，需由另一管理角色复核');return}const req=db.adminRequests?.find(x=>x.id===b.dataset.id);if(!req)return;if(req.accessV3)return appView.review(req,action,b);if(req.requestRole===role){toast('申请人不能复核本人提交的变更');return}if(req.approver!==role){toast('当前角色无权复核此申请');return}req.status=action==='approve'?'已复核通过':'已驳回';req.reviewer=roles[role];req.reviewedAt=new Date().toLocaleString('zh-CN',{hour12:false});if(action==='approve'&&req.payload?.newApp){db.apps=db.apps||[];if(!db.apps.some(x=>x.id===req.payload.newApp.id))db.apps.unshift(req.payload.newApp);addLog('应用接入审批通过并创建',req.payload.newApp.name)}if(action==='approve'&&req.payload?.toggleApp){const p=req.payload.toggleApp,ap=(db.apps||[]).find(x=>x.id===p.id);if(ap){ap.status=p.action==='禁用'?'已停用':(ap.services?.length?'已接入':'待接入授权');ap.updated=new Date().toLocaleString('zh-CN',{hour12:false});addLog('应用'+p.action+'审批通过并生效',ap.name)}}if(action==='approve'&&req.payload?.startService){const svc=(db.deployments||[]).find(x=>x.id===req.payload.startService);if(svc&&!serviceStartRestriction(svc)&&['已暂停','启动失败'].includes(svc.status)){svc.status='运行中';deployView.record(svc,'启动服务');addLog('服务启动审批通过并启动',svc.name)}}if(action==='approve'&&req.payload?.accountBinding){const p=req.payload.accountBinding,from=(db.vendors||[]).find(x=>x.id===p.fromVendorId),to=(db.vendors||[]).find(x=>x.id===p.toVendorId);if(from&&to&&from.id!==to.id)from.accounts=(from.accounts||[]).filter(x=>x.name!==p.accountName);if(to){to.accounts=to.accounts||[];const acc=to.accounts.find(x=>x.name===p.accountName);if(acc)acc.role=p.role;else to.accounts.push({name:p.accountName,role:p.role,status:'启用'})}}if(action==='approve'&&req.payload?.delistModel){const dm=model(req.payload.delistModel);if(dm){dm.status='已下架';dm.updated=new Date().toISOString().slice(0,10);const svcs=(db.deployments||[]).filter(s=>s.model===dm.id&&['运行中','启动中'].includes(s.status));for(const s of db.deployments.filter(s=>s.model===dm.id)){
+document.addEventListener('click',e=>{const b=e.target.closest('[data-triad]');if(!b)return;const action=b.dataset.triad;if(action==='request'){const kind=b.dataset.kind;const approver=role==='sys'?'security':'sys';const id='ADM-'+String(Date.now()).slice(-5);db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id,kind,summary:kind==='高权限角色授予'?'为 user-018 授予跨厂商数据访问角色':kind==='权限策略调整'?'调整最小权限策略：收紧高权限菜单':'新增 / 调整平台授权范围',requester:roles[role],requestRole:role,approver,status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false})});addLog('提交管理角色变更申请',id+' '+kind);saveDB();render();toast('申请已提交，需由另一管理角色复核');return}const req=db.adminRequests?.find(x=>x.id===b.dataset.id);if(!req)return;if(req.payload?.serviceChange)return serviceReviews.review(req,action,b);if(req.accessV3||req.payload?.toggleApp?.action==='删除')return appView.review(req,action,b);if(req.requestRole===role){toast('申请人不能复核本人提交的变更');return}if(req.approver!==role){toast('当前角色无权复核此申请');return}req.status=action==='approve'?'已复核通过':'已驳回';req.reviewer=roles[role];req.reviewedAt=new Date().toLocaleString('zh-CN',{hour12:false});if(action==='approve'&&req.payload?.newApp){db.apps=db.apps||[];if(!db.apps.some(x=>x.id===req.payload.newApp.id))db.apps.unshift(req.payload.newApp);addLog('应用接入审批通过并创建',req.payload.newApp.name)}if(action==='approve'&&req.payload?.toggleApp){const p=req.payload.toggleApp,ap=(db.apps||[]).find(x=>x.id===p.id);if(ap){ap.status=p.action==='禁用'?'已停用':(ap.services?.length?'已接入':'待接入授权');ap.updated=new Date().toLocaleString('zh-CN',{hour12:false});addLog('应用'+p.action+'审批通过并生效',ap.name)}}if(action==='approve'&&req.payload?.startService){const svc=(db.deployments||[]).find(x=>x.id===req.payload.startService);if(svc&&!serviceStartRestriction(svc)&&svc.status==='已停止'){svc.status='运行中';deployView.record(svc,'启动服务');addLog('服务启动审批通过并启动',svc.name)}}if(action==='approve'&&req.payload?.accountBinding){const p=req.payload.accountBinding,from=(db.vendors||[]).find(x=>x.id===p.fromVendorId),to=(db.vendors||[]).find(x=>x.id===p.toVendorId);if(from&&to&&from.id!==to.id)from.accounts=(from.accounts||[]).filter(x=>x.name!==p.accountName);if(to){to.accounts=to.accounts||[];const acc=to.accounts.find(x=>x.name===p.accountName);if(acc)acc.role=p.role;else to.accounts.push({name:p.accountName,role:p.role,status:'启用'})}}if(action==='approve'&&req.payload?.delistModel){const dm=model(req.payload.delistModel);if(dm){dm.status='已下架';dm.updated=new Date().toISOString().slice(0,10);const svcs=(db.deployments||[]).filter(s=>s.model===dm.id&&s.status!=='已停止');for(const s of db.deployments.filter(s=>s.model===dm.id)){
       if(!svcs.includes(s)&&!s.suspendedByEval)continue
       s.suspendedByEval=false
-      if(svcs.includes(s))s.status='已暂停'
-      deployView.record(s,'模型下架，暂停服务')
-    };dm.flow=dm.flow||[];dm.flow.push({step:'模型下架',actor:'授权管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'审核通过：'+(req.payload.reason||'')+(svcs.length?'；关联部署服务已自动暂停':'')});if(svcs.length)addLog('模型下架并暂停关联服务',dm.name+' '+dm.version+'（'+svcs.length+' 个服务）');addLog('授权管理员审核通过并下架模型',dm.name+' '+dm.version)}}else if(action==='reject'&&req.payload?.delistModel){const dm=model(req.payload.delistModel);if(dm){dm.flow=dm.flow||[];dm.flow.push({step:'下架申请被驳回',actor:'授权管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'驳回原因：'+(req.payload.reason||'')});addLog('驳回模型下架申请',dm.name+' '+dm.version)}}if(action==='approve'&&req.payload?.dataShares){for(const p of req.payload.dataShares){let t=(db.dataShares||[]).find(x=>x.from===p.from&&x.to===p.to&&x.scope===p.scope);if(t)t.enabled=p.enabled;else db.dataShares.push({...p})}}if(action==='approve'&&req.payload?.vendorRole){const p=req.payload.vendorRole,t=(db.vendorRoles||[]).find(x=>x.vendor===p.vendor&&x.role===p.role);if(t)t.menus=p.menus}if(action==='approve'&&req.payload?.accountRole){const p=req.payload.accountRole,v=(db.vendors||[]).find(x=>x.id===p.vendorId),a=v?.accounts?.find(x=>x.name===p.accountName);if(a)a.role=p.role}if(action==='approve'&&req.payload?.newAccount){const p=req.payload.newAccount,v=(db.vendors||[]).find(x=>x.id===p.vendorId);if(v){v.accounts=v.accounts||[];if(!v.accounts.some(x=>x.name===p.name))v.accounts.push({name:p.name,role:p.role,status:'启用'})}}if(action==='approve'&&req.payload?.platformAccount){const p=req.payload.platformAccount;db.platformAccounts=db.platformAccounts||[];if(!db.platformAccounts.some(x=>x.account===p.account))db.platformAccounts.push({role:p.role,name:p.name,account:p.account,status:'启用'})}addLog(action==='approve'?'复核管理角色变更申请':'驳回管理角色变更申请',req.id+' '+req.kind);saveDB();render();toast(req.status+'，已写入审计记录')});
+      if(svcs.includes(s))s.status='已停止'
+      deployView.record(s,'模型下架，停止服务')
+    };dm.flow=dm.flow||[];dm.flow.push({step:'模型下架',actor:'授权管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'审核通过：'+(req.payload.reason||'')+(svcs.length?'；关联部署服务已自动停止':'')});if(svcs.length)addLog('模型下架并停止关联服务',dm.name+' '+dm.version+'（'+svcs.length+' 个服务）');addLog('授权管理员审核通过并下架模型',dm.name+' '+dm.version)}}else if(action==='reject'&&req.payload?.delistModel){const dm=model(req.payload.delistModel);if(dm){dm.flow=dm.flow||[];dm.flow.push({step:'下架申请被驳回',actor:'授权管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'驳回原因：'+(req.payload.reason||'')});addLog('驳回模型下架申请',dm.name+' '+dm.version)}}if(action==='approve'&&req.payload?.dataShares){for(const p of req.payload.dataShares){let t=(db.dataShares||[]).find(x=>x.from===p.from&&x.to===p.to&&x.scope===p.scope);if(t)t.enabled=p.enabled;else db.dataShares.push({...p})}}if(action==='approve'&&req.payload?.vendorRole){const p=req.payload.vendorRole,t=(db.vendorRoles||[]).find(x=>x.vendor===p.vendor&&x.role===p.role);if(t)t.menus=p.menus}if(action==='approve'&&req.payload?.accountRole){const p=req.payload.accountRole,v=(db.vendors||[]).find(x=>x.id===p.vendorId),a=v?.accounts?.find(x=>x.name===p.accountName);if(a)a.role=p.role}if(action==='approve'&&req.payload?.newAccount){const p=req.payload.newAccount,v=(db.vendors||[]).find(x=>x.id===p.vendorId);if(v){v.accounts=v.accounts||[];if(!v.accounts.some(x=>x.name===p.name))v.accounts.push({name:p.name,role:p.role,status:'启用'})}}if(action==='approve'&&req.payload?.platformAccount){const p=req.payload.platformAccount;db.platformAccounts=db.platformAccounts||[];if(!db.platformAccounts.some(x=>x.account===p.account))db.platformAccounts.push({role:p.role,name:p.name,account:p.account,status:'启用'})}addLog(action==='approve'?'复核管理角色变更申请':'驳回管理角色变更申请',req.id+' '+req.kind);saveDB();render();toast(req.status+'，已写入审计记录')});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vendor]');if(!b)return;const action=b.dataset.vendor;if(action==='account-link'){openModal('添加关联账号',`<div class="banner">账号来源于公共与业务支撑平台。选择目标厂商后搜索账号并提交关联申请，授权管理员复核通过后生效。</div><div class="form-grid"><div class="field"><label>目标厂商</label><select class="select" id="linkTargetVendor">${(db.vendors||[]).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></div><div class="field"><label>搜索账号</label><input class="input" id="idpSearch" placeholder="输入姓名 / 账号 / 邮箱"></div></div><div id="idpList">${idpTable()}</div>`);return}if(action==='link-idp'){const acc=(db.idpAccounts||[]).find(x=>x.account===b.dataset.account),vendorId=document.querySelector('#linkTargetVendor')?.value,target=(db.vendors||[]).find(x=>x.id===vendorId);if(!acc||!target){closeModal();return}if((target.accounts||[]).some(x=>x.name===acc.name)){toast('该账号已关联到目标厂商');return}db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'厂商人员关联绑定',summary:`${acc.name}（${acc.account}）关联至 ${target.name} / 厂商普通用户`,requester:'系统管理员',requestRole:'sys',approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{accountBinding:{accountName:acc.name,fromVendorId:'',toVendorId:target.id,role:'厂商普通用户'}}});addLog('提交账号关联申请',acc.name+' → '+target.name);saveDB();closeModal();render();toast('已提交授权管理员复核，通过后生效');return}if(action==='toggle'){const v=db.vendors.find(x=>x.id===b.dataset.id);v.status=v.status==='启用'?'停用':'启用';addLog('变更厂商状态',v.name+' '+v.status);saveDB();render();toast('厂商状态已更新');return}if(action==='share-all'){document.querySelectorAll('[data-share-to]').forEach(x=>x.checked=!x.checked);return}if(action==='share-req-detail'){const r=(db.adminRequests||[]).find(x=>x.id===b.dataset.id);if(!r)return;const rows=(r.payload?.dataShares||[]).filter(x=>x.enabled).map(x=>tr([esc(x.from),esc(x.to),esc(x.scope),statusBadge('已开放')]));openModal('数据授权申请明细',`<div class="banner">申请编号 ${esc(r.id)} · ${esc(r.kind)} · ${statusBadge(r.status)}</div><div class="detail-grid"><div class="detail"><label>申请人</label><strong>${esc(r.requester||'—')}</strong></div><div class="detail"><label>申请时间</label><strong>${esc(r.created||'—')}</strong></div><div class="detail"><label>审批人</label><strong>${esc(r.reviewer||'—')}</strong></div><div class="detail"><label>审批时间</label><strong>${esc(r.reviewedAt||'—')}</strong></div></div><div class="callout">${esc(r.summary||'')}</div>${panel('本次申请授权范围',table(['数据所属厂商','可见厂商','数据范围','状态'],rows,'本次申请未包含授权范围变更。'))}<div class="toolbar-end"><button class="btn" data-action="close-modal">关闭</button></div>`);return}if(action==='save-shares'){
  const fromId=document.querySelector('#shareFrom')?.value,from=(db.vendors||[]).find(x=>x.id===fromId);
@@ -6019,7 +5950,7 @@ document.addEventListener('input',e=>{if(e.target.id==='rgPoolSearch'){window.rg
 document.addEventListener('change',e=>{if(e.target.matches('[data-share]')){e.target.parentElement.lastChild.textContent=e.target.checked?' 已开放':' 未开放'}});
 
 // Expand the share permission selector to every vendor and both data domains, then support bulk select.
-document.addEventListener('click',e=>{const b=e.target.closest('[data-vendor],[data-security],[data-action="delist-model"],[data-action="confirm-delist"],[data-action="withdraw-delist"],[data-action="confirm-withdraw-delist"]');if(!b)return;if(b.dataset.action==='delist-model'){const m=model(b.dataset.id);if(!m||role!=='sys')return;if(m.status!=='已上架'){toast('仅已上架模型可申请下架');return}if(modelDelistPending(m.id)){toast('该模型已有待审核的下架申请');return}const running=db.deployments.filter(s=>s.model===m.id&&s.status==='运行中');openModal('下架模型',`<p>申请下架“${esc(m.name)} ${esc(m.version)}”。下架后模型不再出现在目录中，也不能创建新部署。</p><div class="banner warning">提交后需授权管理员审核通过，模型才会真正下架；审核期间列表显示「下架审核中」，模型保持已上架，可在审核前撤销下架申请。</div>${running.length?`<div class="banner warning">当前有 ${running.length} 个运行中服务；授权管理员审核通过后，模型下架且关联部署服务将自动暂停，已接入应用将无法继续调用。</div>`:''}<label class="field" style="margin-top:12px"><span>下架原因 <em>*</em></span><textarea id="delistReason" class="textarea" placeholder="请填写下架原因，用于审计留痕"></textarea></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-delist" data-id="${m.id}">提交下架申请</button></div>`);return}if(b.dataset.action==='confirm-delist'){const m=model(b.dataset.id),reason=String(document.querySelector('#delistReason')?.value||'').trim();if(!m||role!=='sys')return;if(m.status!=='已上架'){toast('仅已上架模型可申请下架');return}if(modelDelistPending(m.id)){toast('该模型已有待审核的下架申请');return}if(!reason){toast('请填写下架原因');return}db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'模型下架',summary:`${m.name} ${m.version}（${m.owner}）申请下架`,requester:roles[role],requestRole:role,approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{delistModel:m.id,reason}});m.flow=m.flow||[];m.flow.push({step:'提交模型下架申请',actor:'系统管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'待授权管理员审核：'+reason});addLog('提交模型下架申请',`${m.name} ${m.version}：${reason}`);saveDB();closeModal();render();toast('下架申请已提交，需授权管理员审核通过后生效');return}if(b.dataset.action==='withdraw-delist'){const m=model(b.dataset.id);if(!m||role!=='sys')return;const req=modelDelistPendingReq(m.id);if(!req){toast('当前没有可撤销的下架申请');return}openModal('撤销下架申请',`<p>确认撤销“${esc(m.name)} ${esc(m.version)}”的下架申请吗？撤销后模型恢复为正常已上架状态，无需授权管理员审核。</p><div class="callout">提交的下架原因：${esc(req.payload?.reason||'—')}</div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="confirm-withdraw-delist" data-id="${m.id}">确认撤销下架</button></div>`);return}if(b.dataset.action==='confirm-withdraw-delist'){const m=model(b.dataset.id);if(!m||role!=='sys')return;const reqs=(db.adminRequests||[]).filter(r=>r.kind==='模型下架'&&r.status==='待复核'&&r.payload&&r.payload.delistModel===m.id);if(!reqs.length){toast('当前没有可撤销的下架申请');return}const now=new Date().toLocaleString('zh-CN',{hour12:false});reqs.forEach(r=>{r.status='已撤回';r.reviewer='系统管理员';r.reviewedAt=now});m.flow=m.flow||[];m.flow.push({step:'撤销下架申请',actor:'系统管理员',time:now,note:'授权管理员审核前撤销，模型保持已上架'});addLog('撤销模型下架申请',`${m.name} ${m.version}`);saveDB();closeModal();render();toast('下架申请已撤销，模型保持已上架');return}if(b.dataset.security==='save-policy'){db.securityPolicies=[...document.querySelectorAll('[data-policy]')].map(x=>({name:x.closest('tr').children[0].textContent,desc:x.closest('tr').children[1].textContent,on:x.checked}));addLog('更新安全访问策略','授权管理员');saveDB();render();toast('安全策略已保存并记录');return}if(b.dataset.security==='review'){addLog('启动权限复核','授权管理员');saveDB();openModal('权限复核清单',`<div class="callout">请核对：厂商账号仍在职；菜单授权符合最小权限；跨厂商的模型目录和部署服务共享仍有业务依据；管理角色互斥。</div><div class="toolbar-end"><button class="btn primary" data-action="close-modal">确认复核并留痕</button></div>`);return}if(b.dataset.vendor==='account-toggle'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v.accounts[Number(b.dataset.accountIndex)];a.status=a.status==='启用'?'停用':'启用';addLog('变更厂商账号状态',v.name+' / '+a.name+' / '+a.status);saveDB();render();toast('账号状态已更新');return}if(b.dataset.vendor==='account-role'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v?.accounts?.[Number(b.dataset.accountIndex)];if(!v||!a)return;openModal('变更厂商人员关联绑定',`<div class="banner">账号来源于公共与业务支撑平台；变更所属厂商属于高权限操作，提交后由授权管理员复核生效。</div><div class="form-grid"><div class="field"><label>账号</label><input class="input" value="${esc(a.name)}" readonly></div><div class="field"><label>所属厂商</label><select class="select" id="newVendorUnit">${(db.vendors||[]).map(x=>`<option value="${x.id}" ${x.id===v.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div><div class="toolbar-end"><button class="btn primary" data-vendor="save-account-role" data-vendor-id="${v.id}" data-account-index="${b.dataset.accountIndex}">提交审批</button></div>`);return}if(b.matches('[data-share-all]')){document.querySelectorAll('[data-share]').forEach(x=>x.checked=b.checked);return}if(b.dataset.security==='review')return;if(b.dataset.vendor==='save-account-role'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v?.accounts?.[Number(b.dataset.accountIndex)],newRole='厂商普通用户',targetId=document.querySelector('#newVendorUnit').value,target=(db.vendors||[]).find(x=>x.id===targetId);if(!a||!target){closeModal();return}if(targetId===v.id){closeModal();toast('厂商与人员关联没有变化');return}db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'厂商人员关联绑定',summary:a.name+'：'+v.name+' → '+target.name,requester:'系统管理员',requestRole:'sys',approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{accountBinding:{accountName:a.name,fromVendorId:v.id,toVendorId:targetId,role:newRole}}});addLog('提交厂商人员关联绑定复核',a.name+' / '+target.name);saveDB();closeModal();render();toast('已提交授权管理员复核，通过后生效');return}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vendor],[data-security],[data-action="delist-model"],[data-action="confirm-delist"],[data-action="withdraw-delist"],[data-action="confirm-withdraw-delist"]');if(!b)return;if(b.dataset.action==='delist-model'){const m=model(b.dataset.id);if(!m||role!=='sys')return;if(m.status!=='已上架'){toast('仅已上架模型可申请下架');return}if(modelDelistPending(m.id)){toast('该模型已有待审核的下架申请');return}const running=db.deployments.filter(s=>s.model===m.id&&s.status==='运行中');openModal('下架模型',`<p>申请下架“${esc(m.name)} ${esc(m.version)}”。下架后模型不再出现在目录中，也不能创建新部署。</p><div class="banner warning">提交后需授权管理员审核通过，模型才会真正下架；审核期间列表显示「下架审核中」，模型保持已上架，可在审核前撤销下架申请。</div>${running.length?`<div class="banner warning">当前有 ${running.length} 个运行中服务；授权管理员审核通过后，模型下架且关联部署服务将自动停止，已接入应用将无法继续调用。</div>`:''}<label class="field" style="margin-top:12px"><span>下架原因 <em>*</em></span><textarea id="delistReason" class="textarea" placeholder="请填写下架原因，用于审计留痕"></textarea></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-delist" data-id="${m.id}">提交下架申请</button></div>`);return}if(b.dataset.action==='confirm-delist'){const m=model(b.dataset.id),reason=String(document.querySelector('#delistReason')?.value||'').trim();if(!m||role!=='sys')return;if(m.status!=='已上架'){toast('仅已上架模型可申请下架');return}if(modelDelistPending(m.id)){toast('该模型已有待审核的下架申请');return}if(!reason){toast('请填写下架原因');return}db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'模型下架',summary:`${m.name} ${m.version}（${m.owner}）申请下架`,requester:roles[role],requestRole:role,approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{delistModel:m.id,reason}});m.flow=m.flow||[];m.flow.push({step:'提交模型下架申请',actor:'系统管理员',time:new Date().toLocaleString('zh-CN',{hour12:false}),note:'待授权管理员审核：'+reason});addLog('提交模型下架申请',`${m.name} ${m.version}：${reason}`);saveDB();closeModal();render();toast('下架申请已提交，需授权管理员审核通过后生效');return}if(b.dataset.action==='withdraw-delist'){const m=model(b.dataset.id);if(!m||role!=='sys')return;const req=modelDelistPendingReq(m.id);if(!req){toast('当前没有可撤销的下架申请');return}openModal('撤销下架申请',`<p>确认撤销“${esc(m.name)} ${esc(m.version)}”的下架申请吗？撤销后模型恢复为正常已上架状态，无需授权管理员审核。</p><div class="callout">提交的下架原因：${esc(req.payload?.reason||'—')}</div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="confirm-withdraw-delist" data-id="${m.id}">确认撤销下架</button></div>`);return}if(b.dataset.action==='confirm-withdraw-delist'){const m=model(b.dataset.id);if(!m||role!=='sys')return;const reqs=(db.adminRequests||[]).filter(r=>r.kind==='模型下架'&&r.status==='待复核'&&r.payload&&r.payload.delistModel===m.id);if(!reqs.length){toast('当前没有可撤销的下架申请');return}const now=new Date().toLocaleString('zh-CN',{hour12:false});reqs.forEach(r=>{r.status='已撤回';r.reviewer='系统管理员';r.reviewedAt=now});m.flow=m.flow||[];m.flow.push({step:'撤销下架申请',actor:'系统管理员',time:now,note:'授权管理员审核前撤销，模型保持已上架'});addLog('撤销模型下架申请',`${m.name} ${m.version}`);saveDB();closeModal();render();toast('下架申请已撤销，模型保持已上架');return}if(b.dataset.security==='save-policy'){db.securityPolicies=[...document.querySelectorAll('[data-policy]')].map(x=>({name:x.closest('tr').children[0].textContent,desc:x.closest('tr').children[1].textContent,on:x.checked}));addLog('更新安全访问策略','授权管理员');saveDB();render();toast('安全策略已保存并记录');return}if(b.dataset.security==='review'){addLog('启动权限复核','授权管理员');saveDB();openModal('权限复核清单',`<div class="callout">请核对：厂商账号仍在职；菜单授权符合最小权限；跨厂商的模型目录和部署服务共享仍有业务依据；管理角色互斥。</div><div class="toolbar-end"><button class="btn primary" data-action="close-modal">确认复核并留痕</button></div>`);return}if(b.dataset.vendor==='account-toggle'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v.accounts[Number(b.dataset.accountIndex)];a.status=a.status==='启用'?'停用':'启用';addLog('变更厂商账号状态',v.name+' / '+a.name+' / '+a.status);saveDB();render();toast('账号状态已更新');return}if(b.dataset.vendor==='account-role'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v?.accounts?.[Number(b.dataset.accountIndex)];if(!v||!a)return;openModal('变更厂商人员关联绑定',`<div class="banner">账号来源于公共与业务支撑平台；变更所属厂商属于高权限操作，提交后由授权管理员复核生效。</div><div class="form-grid"><div class="field"><label>账号</label><input class="input" value="${esc(a.name)}" readonly></div><div class="field"><label>所属厂商</label><select class="select" id="newVendorUnit">${(db.vendors||[]).map(x=>`<option value="${x.id}" ${x.id===v.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div><div class="toolbar-end"><button class="btn primary" data-vendor="save-account-role" data-vendor-id="${v.id}" data-account-index="${b.dataset.accountIndex}">提交审批</button></div>`);return}if(b.matches('[data-share-all]')){document.querySelectorAll('[data-share]').forEach(x=>x.checked=b.checked);return}if(b.dataset.security==='review')return;if(b.dataset.vendor==='save-account-role'){const v=db.vendors.find(x=>x.id===b.dataset.vendorId),a=v?.accounts?.[Number(b.dataset.accountIndex)],newRole='厂商普通用户',targetId=document.querySelector('#newVendorUnit').value,target=(db.vendors||[]).find(x=>x.id===targetId);if(!a||!target){closeModal();return}if(targetId===v.id){closeModal();toast('厂商与人员关联没有变化');return}db.adminRequests=db.adminRequests||[];db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'厂商人员关联绑定',summary:a.name+'：'+v.name+' → '+target.name,requester:'系统管理员',requestRole:'sys',approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{accountBinding:{accountName:a.name,fromVendorId:v.id,toVendorId:targetId,role:newRole}}});addLog('提交厂商人员关联绑定复核',a.name+' / '+target.name);saveDB();closeModal();render();toast('已提交授权管理员复核，通过后生效');return}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-share-all]'))document.querySelectorAll('[data-share]').forEach(x=>x.checked=e.target.checked)});
 
 // Audit each interactive operation. Specific business handlers write detailed entries;
@@ -6240,9 +6171,14 @@ function expSubsOf(type){return (EXP_TYPES.find(x=>x.type===type)||EXP_TYPES[0])
 function expParamsFor(sub){return (EXP_SUBTYPES[sub]?.params||[]).map(p=>({on:true,...p}))}
 // V3 以部署服务为配置边界。原版的模型配置缺少服务编号，不能作为任一服务的凭据来源。
 function expStored(target){return target?.config?.previewExp||null}
-function expConfigSaved(target){const saved=expStored(target);return saved?.enabled===false?null:saved}
+function expConfigSaved(target){
+ const saved=expStored(target)
+ return saved?.enabled===false?null:saved
+}
 function storePreview(target,draft,serviceScoped){
- const payload=serviceScoped&&!draft.enabled?{enabled:false}:clone(draft)
+ // 关闭时保留上次保存的参数，重新开启可继续编辑。
+ const payload=serviceScoped&&!draft.enabled?{...expStored(target),enabled:false}:clone(draft)
+ delete payload.custom
  payload.submittedAt=new Date().toLocaleString('zh-CN',{hour12:false})
  target.config??={}
  target.config.previewExp=payload
@@ -6256,8 +6192,8 @@ function listPreviewConfig(){
  return currentRoute.page==='exp-config'&&['deployments-v3','service-v3'].includes(location.hash.split('/')[3])
 }
 function canConfigurePreview(s,m){
- return role==='vendor'&&s?.owner===db.unit&&m?.owner===db.unit&&s.model===m.id&&can('exp-config')&&
-   m.status==='已上架'&&(s.status==='运行中'||(s.status==='已暂停'&&!serviceStartRestriction(s)))
+ return !!s&&!!m&&s.model===m.id&&can('exp-config')&&
+   role==='vendor'&&s.owner===db.unit&&m.owner===db.unit
 }
 function configService(m){
  const sid=previewServiceId(),s=sid&&service(decodeURIComponent(sid))
@@ -6271,20 +6207,21 @@ function previewUrls(s){
 function expDraftFor(m){
  const fromList=listPreviewConfig(),creating=currentRoute.modern&&currentRoute.page==='deploy-new'
  const serviceScoped=fromList||creating
- const key=serviceScoped?JSON.stringify([db.unit,location.hash,m.id]):m.id
+ const key=serviceScoped?JSON.stringify([role,db.unit,location.hash,m.id]):m.id
  if(expDrafts[key])return expDrafts[key]
  // 新建页仅在本次填写中保留草稿。重新部署同一版本时，地址和凭据必须重新确定。
  if(serviceScoped)window.addEventListener('hashchange',()=>delete expDrafts[key],{once:true})
  const svc=fromList?configService(m):null
- const saved=serviceScoped?expConfigSaved(svc):expStored(m)
+ const saved=serviceScoped?expStored(svc):expStored(m)
  const draft=expDefaults(m,saved?.expType,saved?.subType,serviceScoped)
  if(saved){
   const params=draft.params.map(p=>({...p,...saved.params?.find(x=>x.name===p.name)}))
   Object.assign(draft,saved,{params})
- }else if(serviceScoped){
-  draft.enabled=false
+ }
+ if(serviceScoped){
+  draft.enabled=saved?.enabled===true
   const urls=previewUrls(svc)
-  if(urls.length===1)draft.url=urls[0]
+  if(!draft.url&&urls.length===1)draft.url=urls[0]
  }
  expDrafts[key]=draft
  return draft
@@ -6323,11 +6260,12 @@ function expFormHtml(m,editable,opts){
   else if(p.type!=='static')defCell=`<input class="input mx-pin" data-exp-param="${i}" data-k="def" value="${esc(p.def||'')}" ${dis}>`;
   return `<tr><td><div class="mx-pname"><span>${esc(p.name)}</span><label class="switch-pill mx-pswitch"><input type="checkbox" data-exp-param-on="${i}" ${p.on?'checked':''} ${editable?'':'disabled'}><i></i><em>${p.on?'开':'关'}</em></label></div></td><td>${rangeCell}</td><td>${defCell}</td><td><span class="mx-dash">${esc(p.step||'—')}</span></td><td class="mx-pdesc">${esc(p.desc||'')}</td></tr>`;
  };
- const headHtml=opts.noHead?'':`<div class="mx-card-head"><b id="expToggleLabel">${opts.fromList?'自定义预览':'模型预览'}</b><label class="switch-pill"><input type="checkbox" aria-labelledby="expToggleLabel" data-exp-field="enabled" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em>${st.enabled?'开启':'关闭'}</em></label></div>`;
+ const headHtml=opts.noHead?'':`<div class="mx-card-head"><b id="expToggleLabel">模型预览</b><label class="switch-pill"><input type="checkbox" aria-labelledby="expToggleLabel" data-exp-field="enabled" ${st.enabled?'checked':''} ${editable?'':'disabled'}><i></i><em>${st.enabled?'开启':'关闭'}</em></label></div>`;
  const footHtml=opts.noFoot?'':`<div class="mx-foot"><span class="mx-foot-hint"><i></i>${opts.fromList?'仅对当前服务生效，同版本的其他服务不受影响。':'请确认以上信息填写无误后确定'}</span><div class="mx-foot-btns"><button type="button" class="btn" data-exp-cancel="${m.id}">取消</button>${editable?`<button type="button" class="btn primary" data-exp-submit="${m.id}">${opts.fromList?'保存':'确定'}</button>`:'<span class="readonly">只读：仅模型所属厂商可修改</span>'}</div></div>`;
  const inner=`<div class="mx-form"><section class="mx-section"><div class="op-section-head"><h3>基础配置</h3></div>${typeRow}${subRow}${apiBox}${streamRow}${urlRow}${codeRow}${thinkRow}${thinkTagRow}${modelNameRow}</section><section class="mx-section"><div class="op-section-head"><h3>可调参数</h3></div><div class="mx-params-wrap"><table class="mx-params"><thead><tr><th>参数名称</th><th>取值范围</th><th>默认值</th><th>取值最小间隔</th><th>参数释义</th></tr></thead><tbody>${st.params.map(paramRow).join('')}</tbody></table></div></section></div>`;
- const offHint=`<div class="mx-off-hint">${opts.fromList?'当前使用默认问答。开启后，可设置预览类型、调用地址和可调参数。':opts.embedded&&currentRoute.modern?'服务运行后，在服务列表或详情点击「预览」即可使用默认问答。':'模型预览已关闭，本次不配置、不支持预览；'+(opts.embedded?'后续可在部署服务列表「预览配置」中开启。':'可随时开启开关后重新保存。')}</div>`;
- const bodyHtml=st.enabled?inner:offHint;
+ const scoped=opts.fromList||opts.embedded&&currentRoute.modern
+ let bodyHtml=inner
+ if(!st.enabled)bodyHtml=scoped?'':`<div class="mx-off-hint">模型预览已关闭，${opts.embedded?'后续可在部署服务列表「预览配置」中开启。':'可随时开启开关后重新保存。'}</div>`
  return `<div class="${opts.embedded?'mx-card mx-embed':opts.fromList?'panel mx-card dp-config':'panel mx-card'}">${headHtml}${bodyHtml}${footHtml}</div>`;
 }
 // 模型入口不指定服务。服务入口失效时不能回退到同一模型的其他运行中服务。
@@ -6336,7 +6274,7 @@ function previewServiceId(){
  if(!['exp-config','experience'].includes(page)||!['service-v3','deployments-v3'].includes(from))return ''
  const svc=db.deployments.find(s=>encodeURIComponent(s.id)===sid)
  if(!svc||!can('service')||svc.model!==currentRoute.id||(role==='vendor'&&!visibleItems([svc],'部署服务').length))return null
- if(page==='experience'&&svc.status!=='运行中')return null
+ if(page==='experience'&&!servicePreviewOpen(svc))return null
  return sid
 }
 function expConfigPage(id){
@@ -6362,8 +6300,8 @@ function exitPreviewConfig(){
 }
 function expSubmit(id){
  const m=model(id);if(!m)return;
- if(role!=='vendor'||m.owner!==db.unit){toast('仅模型所属厂商可配置模型预览');return}
  const fromList=listPreviewConfig(),svc=fromList?configService(m):null
+ if(!fromList&&(role!=='vendor'||m.owner!==db.unit)){toast('仅模型所属厂商可配置模型预览');return}
  if(fromList&&!svc){toast('服务状态或配置权限已变更，请返回列表核对');return}
  const st=expDraftFor(m),info=EXP_SUBTYPES[st.subType]||{};
  const fail=(field,msg)=>{toast(msg);const el=document.querySelector(`[data-exp-field="${field}"]`);if(el){el.classList.add('invalid-field');el.focus()}return true};
@@ -6373,7 +6311,7 @@ function expSubmit(id){
  if(svc){
   const previous=expStored(svc),logs=db.logs.slice()
   storePreview(svc,st,true)
-  addLog(st.enabled?'保存预览配置':'恢复默认问答',svc.name+' · '+svc.id)
+  addLog(st.enabled?'保存预览配置':'关闭服务预览',svc.name+' · '+svc.id)
   try{saveDB()}catch{
    if(previous)svc.config.previewExp=previous
    else delete svc.config.previewExp
@@ -6381,7 +6319,7 @@ function expSubmit(id){
    toast('预览配置未保存，请检查浏览器本地存储后重试。')
    return
   }
-  toast(st.enabled?'预览配置已保存':'已恢复默认问答')
+  toast(st.enabled?'预览配置已保存':'预览已关闭')
   go('deployments-v3')
   return
  }
@@ -6445,7 +6383,7 @@ function previewV3(m,sid){
  <dl><dt>模型类型</dt><dd>${esc(m.type||'—')}</dd><dt>所属厂商</dt><dd>${esc(m.owner)}</dd></dl>
  ${m.desc?`<p class="pv-desc">${esc(m.desc)}</p>`:''}
  ${shared?'<p class="field-help">只读共享预览，仅可问答。</p>':''}`
- const serviceInfo=`<div class="pv-service">${esc(svc.name)}</div><dl><dt>服务编号</dt><dd>${esc(svc.id)}</dd>${shared?'':`<dt>预览方式</dt><dd>${config?'自定义接口':'默认问答'}</dd>`}</dl>`
+ const serviceInfo=`<div class="pv-service">${esc(svc.name)}</div><dl><dt>服务编号</dt><dd>${esc(svc.id)}</dd></dl>`
  const options=controls?`<details class="panel pv-options"><summary>${icon('sliders')}预览参数${icon('down')}</summary><p class="field-help">仅用于本次预览，不修改部署配置。</p>${controls}<button type="button" class="link" data-pv="reset">恢复默认值</button></details>`:''
  const chat=`<div class="pv-log" role="log" aria-label="对话记录"></div>
  <div class="pv-input"><textarea rows="2" aria-label="问题" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>
@@ -6569,15 +6507,23 @@ function experiencePage(id){
    :sid?`<a class="btn soft" href="#/service-v3/${sid}">返回服务详情</a>`:btn('返回模型上架管理','route-models','soft')
  if(!m)return head('模型不存在','',actions)
  if(!canViewModel(m))return head('无权预览','该模型未上架或未授权给本厂商查看。',actions)
- if(sid===null)return head('暂不可预览','当前服务未运行或无权访问。',actions)
- if(!modelCanPreview(m))return head('暂不可预览','请确认模型已上架且服务正在运行。',actions)
+ if(sid===null)return head('暂不可预览','当前服务未运行、预览已关闭或无权访问。',actions)
+ if(!modelCanPreview(m))return head('暂不可预览','请确认模型已上架，且有运行中的服务已开启预览。',actions)
  if(sid)return previewV3(m,sid)
  const shared=role==='vendor'&&m.owner!==db.unit,chat=(db.experiences||{})[id]||[]
  return `${head('模型问答预览',`${m.name} ${m.version} · ${m.owner}${shared?' · 已授权共享':''}`,actions+(role==='vendor'&&!shared?' '+btn('预览配置','exp-config','primary',`data-id="${esc(id)}"`):''))}<div class="chat-layout"><aside class="chat-model"><div class="chat-avatar">AI</div><h2>${m.name}</h2><p>${m.type} · ${m.version}</p><div class="callout">${esc(m.desc||'模型预览')}</div><span class="badge info">${shared?'只读共享预览':esc(m.owner)}</span><hr><small>跨厂商共享模型仅能问答预览，不能修改、部署或下载源文件。</small></aside><section class="chat-main"><div class="chat-title"><div><strong>在线问答</strong><small>输入问题，预览模型回复效果</small></div><button class="btn small" data-experience="clear" data-id="${id}">清空对话</button></div><div class="chat-messages">${chat.length?chat.map(x=>`<div class="message ${x.role}"><b>${x.role==='user'?'我':'模型'}</b><p>${esc(x.text)}</p></div>`).join(''):'<div class="chat-welcome"><div class="chat-avatar">AI</div><h3>开始预览模型</h3><p>可输入业务问题并查看模拟回复</p></div>'}</div><form id="chatForm" data-model="${id}" class="chat-composer"><textarea name="message" required placeholder="输入问题，点击发送"></textarea><div><span>演示回答为模拟内容，不连接真实推理服务</span><button class="btn primary" type="submit">发送</button></div></form></section></div>`}
 document.addEventListener('submit',e=>{if(e.target.id!=='chatForm')return;e.preventDefault();const id=e.target.dataset.model,text=e.target.elements.message.value.trim();if(!text)return;if(!modelCanPreview(model(id))||previewServiceId()===null)return toast('当前服务不可预览。');db.experiences=db.experiences||{};db.experiences[id]=db.experiences[id]||[];db.experiences[id].push({role:'user',text},{role:'assistant',text:`关于“${text}”，我是${model(id).name}。我可以根据模型能力帮助分析和整理内容。此处为原型模拟回复。`});addLog('模型问答预览',model(id).name+' '+text.slice(0,50));saveDB();render()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-experience]');if(!b)return;if(b.dataset.experience==='clear'){db.experiences=db.experiences||{};db.experiences[b.dataset.id]=[];addLog('清空预览会话',model(b.dataset.id)?.name);saveDB();render()}});
 
-document.addEventListener('click',e=>{const tab=e.target.closest('[data-service-tab]');if(tab){window.serviceDetailTab=tab.dataset.serviceTab;render();return}const op=e.target.closest('[data-service-action]');if(!op)return;const s=service(currentRoute.id);if(op.dataset.serviceAction==='view-call-info'){toast('调用地址：'+(s?.endpoint||'—'));return}if(op.dataset.serviceAction==='refresh-metrics'){addLog('刷新服务指标',s?.name||'');saveDB();toast('服务指标已刷新');return}if(op.dataset.serviceAction==='refresh-logs'){addLog('查询服务日志',s?.name||'');saveDB();toast('服务日志已刷新');return}if(op.dataset.serviceAction==='instance-logs'){window.serviceDetailTab='logs';render();return}if(op.dataset.serviceAction==='instance-events'){window.serviceDetailTab='ops';render();return}if(op.dataset.serviceAction==='send-debug'){const node=document.querySelector('#debugResult');node.innerHTML='<div class="callout" style="margin-top:12px"><strong>200 OK · 模拟响应</strong><pre>{"choices":[{"message":{"role":"assistant","content":"你好，我可以帮助你处理问答、总结和文本分析。"}}]}</pre></div>';addLog('服务在线调试',s?.name||'');saveDB();return}if(['restart','scale','switch','save-version'].includes(op.dataset.serviceAction)&&!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看、监控和关联，不能执行运维操作');return}if(op.dataset.serviceAction==='change-rg'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务只允许查看和关联，不能执行运维操作');return}if(s.status!=='已暂停'){toast('请先暂停服务，再修改资源组');return}const cur=s.rg||'';openModal('修改服务资源组',`<div class="callout">服务：${esc(s.name)}<br>当前资源组：${esc(rgById(cur)?.name||'—')}</div><div class="field" style="margin-top:12px"><label>选择新的资源组</label><select id="serviceRg" class="select">${dfRgList().map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)} · ${esc(g.rgType||'')} · ${esc(g.gpuType||'')}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-rg">确认修改</button></div>`);return}if(op.dataset.serviceAction==='save-rg'){const rid=document.querySelector('#serviceRg')?.value||'',rg=rgById(rid);if(!rg){toast('请选择资源组');return}const mm=model(s.model);if(rg.vendorName&&mm&&rg.vendorName!==mm.owner){toast('该资源组已关联专属厂商，不能用于当前服务模型');return}if(rg.modelId&&mm&&rg.modelId!==mm.id){toast('该资源组已绑定专属模型，不能用于当前服务');return}s.rg=rg.id;s.config=s.config||{};s.config.gpuType=rg.gpuType||s.config.gpuType;if(currentRoute.modern)deployView.record(s,'修改资源组 · '+rg.name);addLog('修改服务资源组',s.name+' → '+rg.name);saveDB();closeModal();render();toast('资源组已修改，可重新启动服务');return}if(op.dataset.serviceAction==='restart'){if(role==='vendor'&&s.owner!==db.unit){toast('共享服务只允许查看和关联，不能执行运维操作');return}if(currentRoute.modern)deployView.record(s,'重启服务实例');addLog('重启服务实例',s.name);saveDB();toast('重启任务已创建（演示）');render();return}if(op.dataset.serviceAction==='scale'){openModal('调整服务实例数',`<div class="field"><label>实例数</label><input class="input" id="instanceScale" type="number" min="1" max="8" value="${s.instances}"></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-scale">提交</button></div>`);return}if(op.dataset.serviceAction==='save-scale'){const count=Number(document.querySelector('#instanceScale').value);if(currentRoute.modern&&(!Number.isInteger(count)||count<1||count>8)){toast('实例数须为 1 至 8 的整数');return}s.instances=count;if(currentRoute.modern)deployView.record(s,'调整期望实例数至 '+count);addLog('调整服务实例数',s.name+' → '+count);saveDB();closeModal();render();toast('实例数已调整');return}if(op.dataset.serviceAction==='switch'){openModal('切换服务版本',`<div class="callout">服务：${s.name}<br>当前模型版本：${model(s.model)?.version}</div><div class="field" style="margin-top:12px"><label>选择已上架模型版本</label><select id="switchModel" class="select">${own(db.models).filter(m=>m.status==='已上架').map(m=>`<option value="${m.id}">${m.name} ${m.version}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-version">切换版本</button></div>`);return}if(op.dataset.serviceAction==='save-version'){s.model=document.querySelector('#switchModel').value;addLog('切换服务模型版本',s.name+' → '+model(s.model)?.version);saveDB();closeModal();render();toast('服务模型版本已切换');return}if(op.dataset.serviceAction==='edit-infer-name'){if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}openInferNameModal(s);return}if(op.dataset.serviceAction==='edit'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看和关联');return}const c=s.config||{};openModal('编辑服务',`<form id="serviceEditForm" data-id="${s.id}"><label class="field"><span>推理服务名称</span><input class="input" name="name" readonly value="${esc(s.name)}"><small class="field-help">推理服务名称由「系统部署流水号 + 申请名称 + 应用系统名称 + 自定义」组成，如需调整请联系管理员在服务详情中修改。</small></label><label class="field" style="margin-top:12px"><span>请求限流</span><select class="select" name="rateLimit"><option ${c.rateLimit==='不限流'?'selected':''}>不限流</option><option ${c.rateLimit==='单实例 QPS'?'selected':''}>单实例 QPS</option><option ${c.rateLimit==='单副本并发'?'selected':''}>单副本并发</option></select></label><label class="field" style="margin-top:12px"><span>业务类型</span><input class="input" name="businessType" value="${esc(c.businessType||'其他/其他')}"></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);return}});
+document.addEventListener('click',e=>{const tab=e.target.closest('[data-service-tab]');if(tab){window.serviceDetailTab=tab.dataset.serviceTab;render();return}const op=e.target.closest('[data-service-action]');if(!op)return;const s=service(currentRoute.id);if(op.dataset.serviceAction==='view-call-info'){toast('调用地址：'+(s?.endpoint||'—'));return}if(op.dataset.serviceAction==='refresh-metrics'){addLog('刷新服务指标',s?.name||'');saveDB();toast('服务指标已刷新');return}if(op.dataset.serviceAction==='refresh-logs'){addLog('查询服务日志',s?.name||'');saveDB();toast('服务日志已刷新');return}if(op.dataset.serviceAction==='instance-logs'){window.serviceDetailTab='logs';render();return}if(op.dataset.serviceAction==='instance-events'){window.serviceDetailTab='ops';render();return}if(op.dataset.serviceAction==='send-debug'){const node=document.querySelector('#debugResult');node.innerHTML='<div class="callout" style="margin-top:12px"><strong>200 OK · 模拟响应</strong><pre>{"choices":[{"message":{"role":"assistant","content":"你好，我可以帮助你处理问答、总结和文本分析。"}}]}</pre></div>';addLog('服务在线调试',s?.name||'');saveDB();return}if(['restart','scale','switch','save-version'].includes(op.dataset.serviceAction)&&!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看、监控和关联，不能执行运维操作');return}if(op.dataset.serviceAction==='change-rg'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务只允许查看和关联，不能执行运维操作');return}if(s.status!=='已停止'){toast('请先停止服务，再修改资源组');return}const cur=s.rg||'';openModal('修改服务资源组',`<div class="callout">服务：${esc(s.name)}<br>当前资源组：${esc(rgById(cur)?.name||'—')}</div><div class="field" style="margin-top:12px"><label>选择新的资源组</label><select id="serviceRg" class="select">${dfRgList().map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)} · ${esc(g.rgType||'')} · ${esc(g.gpuType||'')}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-rg">确认修改</button></div>`);return}if(op.dataset.serviceAction==='save-rg'){const rid=document.querySelector('#serviceRg')?.value||'',rg=rgById(rid);if(!rg){toast('请选择资源组');return}const mm=model(s.model);if(rg.vendorName&&mm&&rg.vendorName!==mm.owner){toast('该资源组已关联专属厂商，不能用于当前服务模型');return}if(rg.modelId&&mm&&rg.modelId!==mm.id){toast('该资源组已绑定专属模型，不能用于当前服务');return}s.rg=rg.id;s.config=s.config||{};s.config.gpuType=rg.gpuType||s.config.gpuType;if(currentRoute.modern)deployView.record(s,'修改资源组 · '+rg.name);addLog('修改服务资源组',s.name+' → '+rg.name);saveDB();closeModal();render();toast('资源组已修改，可重新启动服务');return}if(op.dataset.serviceAction==='restart'){if(role==='vendor'&&s.owner!==db.unit){toast('共享服务只允许查看和关联，不能执行运维操作');return}if(currentRoute.modern)deployView.record(s,'重启服务实例');addLog('重启服务实例',s.name);saveDB();toast('重启任务已创建（演示）');render();return}if(op.dataset.serviceAction==='scale'){openModal('调整服务实例数',`<div class="field"><label>实例数</label><input class="input" id="instanceScale" type="number" min="1" max="8" value="${s.instances}"></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-scale">提交</button></div>`);return}if(op.dataset.serviceAction==='save-scale'){const count=Number(document.querySelector('#instanceScale').value);if(currentRoute.modern&&(!Number.isInteger(count)||count<1||count>8)){toast('实例数须为 1 至 8 的整数');return}if(currentRoute.modern){
+    if(!['运行中','已停止'].includes(s.status))return toast('服务状态已变化，请刷新后重试')
+    if(s.status==='运行中'&&count!==Number(s.instances)){
+      s.readyInstances=deployView.running(s)
+      beginServiceChange(s,'更新中')
+    }
+    deployView.record(s,'调整期望实例数至 '+count)
+  }
+  s.instances=count;addLog('调整服务实例数',s.name+' → '+count);saveDB();closeModal();render();toast(s.status==='更新中'?'正在调整实例数':'实例数已调整');return}if(op.dataset.serviceAction==='switch'){openModal('切换服务版本',`<div class="callout">服务：${s.name}<br>当前模型版本：${model(s.model)?.version}</div><div class="field" style="margin-top:12px"><label>选择已上架模型版本</label><select id="switchModel" class="select">${own(db.models).filter(m=>m.status==='已上架').map(m=>`<option value="${m.id}">${m.name} ${m.version}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-version">切换版本</button></div>`);return}if(op.dataset.serviceAction==='save-version'){s.model=document.querySelector('#switchModel').value;addLog('切换服务模型版本',s.name+' → '+model(s.model)?.version);saveDB();closeModal();render();toast('服务模型版本已切换');return}if(op.dataset.serviceAction==='edit-infer-name'){if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}openInferNameModal(s);return}if(op.dataset.serviceAction==='edit'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看和关联');return}const c=s.config||{};openModal('编辑服务',`<form id="serviceEditForm" data-id="${s.id}"><label class="field"><span>推理服务名称</span><input class="input" name="name" readonly value="${esc(s.name)}"><small class="field-help">推理服务名称由「系统部署流水号 + 申请名称 + 应用系统名称 + 自定义」组成，如需调整请联系管理员在服务详情中修改。</small></label><label class="field" style="margin-top:12px"><span>请求限流</span><select class="select" name="rateLimit"><option ${c.rateLimit==='不限流'?'selected':''}>不限流</option><option ${c.rateLimit==='单实例 QPS'?'selected':''}>单实例 QPS</option><option ${c.rateLimit==='单副本并发'?'selected':''}>单副本并发</option></select></label><label class="field" style="margin-top:12px"><span>业务类型</span><input class="input" name="businessType" value="${esc(c.businessType||'其他/其他')}"></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="lineage"]');if(b)go('lineage/'+b.dataset.id)});
 
 /* ===================== 资源组管理（系统管理员） ===================== */
@@ -7251,6 +7197,7 @@ function helpFor(raw){
   return hit?FEATURE_HELP[hit]:`用于填写或查看「${clean}」字段的信息。`;
 }
 function decorateHelp(root){
+  if(['access-requests','external-catalog','external-grants'].includes(currentRoute.page))return
   if(currentRoute.statsV3||currentRoute.accessV3||root?.querySelector?.('.av-dialog'))return
   // 新建部署 V3 使用分区说明，含选择弹窗和动态插入的内容。
   if(currentRoute.variant==='v3'&&currentRoute.page==='deploy-new')return;
@@ -7297,10 +7244,10 @@ if(appRoot)helpObserver.observe(appRoot,{childList:true,subtree:true});
 if(modalRoot)helpObserver.observe(modalRoot,{childList:true,subtree:true});
 
 // 刷新中断启动计时器时，也要核对最新的评估和下架状态。
-const interrupted=db.deployments.filter(s=>s.status==='启动中')
+const interrupted=db.deployments.filter(s=>s.status==='启动中'||s.pendingChange)
 if(interrupted.length){
-  interrupted.forEach(completeDeployment)
-  try{saveDB()}catch{toast('无法保存服务启动结果，请检查浏览器存储空间')}
+  interrupted.forEach(s=>s.status==='启动中'?completeDeployment(s):finishServiceChange(s))
+  try{saveDB()}catch{toast('无法保存服务状态，请检查浏览器存储空间')}
 }
 render();
 
@@ -7342,15 +7289,16 @@ function debugStateFor(s){
       access:currentRoute.modern?first?.name||'':c.accessName||s.name||'inference',method:'POST',
       url:currentRoute.modern?first?.path||s.endpoint||'':c.externalAddress||c.internalAddress||s.endpoint||'',
       paramType:'Body',bodyMode:'raw',
-      body:currentRoute.modern?JSON.stringify({model:m?.name||'',messages:[{role:'user',content:'你好，请介绍一下你的能力'}]},null,2):'{\n  "model": "'+((m&&m.name)||'')+'",\n  "messages": [{"role": "user", "content": "你好，请介绍一下你的能力"}]',
-      binaryName:'',binarySize:0,params:[],
-      headers:[{key:'Authorization',value:debugUserToken()}],response:null
+      body:currentRoute.modern?serviceDemo.body(s):'{\n  "model": "'+((m&&m.name)||'')+'",\n  "messages": [{"role": "user", "content": "你好，请介绍一下你的能力"}]',
+      suffix:'',binaryName:'',binarySize:0,params:currentRoute.modern?[{enabled:true,key:'',value:''}]:[],
+      headers:[{enabled:true,key:'Authorization',value:debugUserToken()}],response:null
     };
   }
   return window.serviceDebugStates[key];
 }
 function debugKvRowHtml(kind,it,i){
-  return '<div class="dbg-kv-row"><input class="input" data-dbg-kv-key="'+kind+'" data-index="'+i+'" placeholder="'+(kind==='params'?'参数名':'Header 名')+'" value="'+esc(it.key||'')+'"><input class="input" data-dbg-kv-val="'+kind+'" data-index="'+i+'" placeholder="'+(kind==='params'?'参数值':'Header 值')+'" value="'+esc(it.value||'')+'"><button type="button" class="btn small" data-dbg-delrow="'+kind+'" data-index="'+i+'">删除</button></div>';
+  const check=currentRoute.modern?`<input type="checkbox" aria-label="启用第${i+1}项" data-dbg-enabled="${kind}" data-index="${i}" ${it.enabled===false?'':'checked'}>`:'';
+  return '<div class="dbg-kv-row">'+check+'<input class="input" data-dbg-kv-key="'+kind+'" data-index="'+i+'" placeholder="'+(kind==='params'?'参数名':'Header 名')+'" value="'+esc(it.key||'')+'"><input class="input" data-dbg-kv-val="'+kind+'" data-index="'+i+'" placeholder="'+(kind==='params'?'参数值':'Header 值')+'" value="'+esc(it.value||'')+'"><button type="button" class="btn small" data-dbg-delrow="'+kind+'" data-index="'+i+'">删除</button></div>';
 }
 function dbgResponseHtml(resp){
   if(!resp)return '<div class="dbg-empty"><div class="dbg-empty-icon">▤</div><div>暂无响应信息</div></div>';
@@ -7364,15 +7312,22 @@ function serviceDebugPage(s,m){
   const st=debugStateFor(s),c=s.config||{};
   const accessName=c.accessName||s.name||'inference';
   const routes=currentRoute.modern?deployView.endpoints(s):[{name:accessName}]
+  if(currentRoute.modern){
+    const selected=routes.find(x=>x.name===st.access)||routes[0];
+    const path=selected?.path||s.endpoint||'';
+    if(st.url!==path)st.response=null;
+    st.access=selected?.name||'';
+    st.url=path;
+  }
   const options=routes.map(({name})=>`<option value="${esc(name)}" ${st.access===name?'selected':''}>${esc(name)}</option>`).join('')
   const bodyPane=`<div class="dbg-pane" data-dbg-pane="Body" ${st.paramType==='Body'?'':'hidden'}>
       <div class="dbg-line"><label>参数配置</label><div class="dbg-radios"><label class="dbg-radio"><input type="radio" name="dbgBodyMode" value="raw" ${st.bodyMode==='raw'?'checked':''} data-dbg-bmode> raw</label><label class="dbg-radio"><input type="radio" name="dbgBodyMode" value="binary" ${st.bodyMode==='binary'?'checked':''} data-dbg-bmode> binary</label></div></div>
       <div class="dbg-body-pane" data-dbg-bodymode="raw" ${st.bodyMode==='raw'?'':'hidden'}>
-        <textarea class="dbg-textarea" id="dbgBody" rows="5" placeholder="请输入请求体内容（JSON）">${esc(st.body||'')}</textarea>
+        <textarea class="dbg-textarea" id="dbgBody" rows="5" placeholder="${currentRoute.modern?'':'请输入请求体内容（JSON）'}">${esc(st.body||'')}</textarea>
       </div>
       <div class="dbg-body-pane" data-dbg-bodymode="binary" ${st.bodyMode==='binary'?'':'hidden'}>
-        <div class="dbg-file-row"><input type="file" id="dbgBinaryFile" accept="image/*" data-dbg-file><span class="dbg-file-name">${esc(st.binaryName||'未选择文件')}</span></div>
-        <div class="field-help">binary 模式可上传文件，支持常见图片格式（jpg / jpeg / png / gif / webp / bmp），单个文件最大 10MB</div>
+        <div class="dbg-file-row"><input type="file" id="dbgBinaryFile" accept="${currentRoute.modern?'.png,.psd,.jpg,.jpeg,.bmp,.gif,.webp,.svg,.tiff':'image/*'}" data-dbg-file><span class="dbg-file-name">${esc(st.binaryName||'未选择文件')}</span></div>
+        <div class="field-help">binary 模式可上传文件，支持常见图片格式（jpg / jpeg / png / gif / webp / bmp${currentRoute.modern?' / psd / svg / tiff':''}），单个文件最大 10MB</div>
       </div>
     </div>`;
   const paramsPane=`<div class="dbg-pane" data-dbg-pane="Params" ${st.paramType==='Params'?'':'hidden'}>
@@ -7390,7 +7345,8 @@ function serviceDebugPage(s,m){
       <div class="dbg-url-ctrls">
         <select class="select dbg-access" id="dbgAccess" aria-label="访问方式" data-dbg-access>${options||'<option value="">服务路径</option>'}</select>
         <select class="select dbg-method" id="dbgMethod" aria-label="请求方法" data-dbg-method>${['GET','POST'].map(x=>`<option value="${x}" ${st.method===x?'selected':''}>${x}</option>`).join('')}</select>
-        <input class="input dbg-url" id="dbgUrl" data-dbg-url value="${esc(st.url||'')}" placeholder="请输入请求地址">
+        ${currentRoute.modern?`<select class="select dbg-url" id="dbgUrl" aria-label="外部地址" title="${esc(st.url)}"><option value="${esc(st.url)}">${esc(st.url||'暂无外部地址')}</option></select>
+        <input class="input dbg-suffix" id="dbgSuffix" aria-label="地址后缀" maxlength="100" value="${esc(st.suffix)}" placeholder="请输入地址后缀">`:`<input class="input dbg-url" id="dbgUrl" data-dbg-url value="${esc(st.url||'')}" placeholder="请输入请求地址">` }
       </div>
     </div>
     <div class="dbg-line">
@@ -7400,8 +7356,18 @@ function serviceDebugPage(s,m){
     ${bodyPane}${paramsPane}${headersPane}
     <div class="dbg-send-row">${currentRoute.modern?`<span class="muted">${s.status==='运行中'?'仅本地模拟，不发送网络请求':'服务运行后可调试'}</span>`:''}<button type="button" class="btn primary dbg-send" data-dbg-send ${currentRoute.modern&&s.status!=='运行中'?'disabled':''}>发送请求</button></div>
   </div>`)}
-  ${panel('响应信息',`<div id="dbgResponse" class="dbg-response">${dbgResponseHtml(st.response)}</div>`)}
+  ${panel('响应信息',`${currentRoute.modern?'<p class="dbg-disclaimer">免责声明：当前模块仅作调试使用，生成内容仅供参考。请您仔细阅读已签署的《平台服务声明》，遵守国家法律法规，合法合规使用生成式人工智能服务。</p>':''}<div id="dbgResponse" class="dbg-response">${dbgResponseHtml(st.response)}</div>`)}
 </div>`;
+}
+function dbgLocalRequest(st){
+  const active=rows=>rows.filter(row=>row.enabled!==false&&row.key.trim()).map(row=>[row.key.trim(),row.value]);
+  const query=new URLSearchParams(active(st.params)).toString();
+  const path=st.url+st.suffix;
+  return {
+    url:path+(query?(path.includes('?')?'&':'?')+query:''),
+    method:st.method,headers:Object.fromEntries(active(st.headers)),
+    body:st.method==='GET'?null:st.bodyMode==='binary'?{name:st.binaryName,size:st.binarySize}:st.body
+  };
 }
 function dbgSendRequest(s){
   const st=debugStateFor(s);
@@ -7416,10 +7382,11 @@ function dbgSendRequest(s){
   if(currentRoute.modern){
     if(role==='vendor'&&s.owner!==db.unit)return toast('共享服务仅供查看')
     if(s.status!=='运行中'){toast('服务运行后可调试');return}
-    if(st.method==='POST'&&st.bodyMode==='raw'&&st.body.trim()){
-      try{JSON.parse(st.body)}catch{toast('请检查 Body 中的 JSON 格式');return}
+    for(const [name,rows] of [['Params',st.params],['Headers',st.headers]]){
+      if(rows.some(row=>row.enabled!==false&&!!row.key.trim()!==!!row.value.trim()))return toast('请填写完整的 '+name+' 键值对')
     }
-    respBody=JSON.stringify({id:reqId,model:model(s.model)?.name,method:st.method,access:st.access||'服务路径',message:'模拟请求成功，未调用真实模型。'},null,2)
+    const request=dbgLocalRequest(st);
+    respBody=JSON.stringify({id:reqId,model:model(s.model)?.name,method:request.method,access:st.access||'服务路径',message:'模拟请求成功，未调用真实模型。'},null,2)
   }else if(st.method==='GET'){
     respBody=JSON.stringify({object:'list',data:[{id:'chatcmpl-demo-001',object:'chat.completion',created:1766412345,model:(model(s.model)||{}).name||'model'}]},null,2);
   }else if(st.paramType==='Body'&&st.bodyMode==='binary'){
@@ -7441,6 +7408,7 @@ document.addEventListener('input',e=>{
   if(!e.target.closest('#serviceDebug'))return;
   const s=dbgCurrentService();if(!s)return;const st=debugStateFor(s);
   if(e.target.id==='dbgUrl')st.url=e.target.value;
+  else if(e.target.id==='dbgSuffix')st.suffix=e.target.value.slice(0,100);
   else if(e.target.id==='dbgBody')st.body=e.target.value;
   else if(e.target.dataset.dbgKvKey){const idx=Number(e.target.dataset.index);if(st[e.target.dataset.dbgKvKey]&&st[e.target.dataset.dbgKvKey][idx])st[e.target.dataset.dbgKvKey][idx].key=e.target.value}
   else if(e.target.dataset.dbgKvVal){const idx=Number(e.target.dataset.index);if(st[e.target.dataset.dbgKvVal]&&st[e.target.dataset.dbgKvVal][idx])st[e.target.dataset.dbgKvVal][idx].value=e.target.value}
@@ -7449,22 +7417,26 @@ document.addEventListener('change',e=>{
   if(!e.target.closest('#serviceDebug'))return;
   const s=dbgCurrentService();if(!s)return;const st=debugStateFor(s);
   if(e.target.id==='dbgMethod')st.method=e.target.value;
+  else if(e.target.dataset.dbgEnabled)st[e.target.dataset.dbgEnabled][Number(e.target.dataset.index)].enabled=e.target.checked;
   else if(e.target.id==='dbgAccess'){
     st.access=e.target.value
     if(currentRoute.modern){
       st.url=deployView.endpoints(s)[e.target.selectedIndex]?.path||s.endpoint||''
-      document.querySelector('#dbgUrl').value=st.url
       st.response=null
-      document.querySelector('#dbgResponse').innerHTML=dbgResponseHtml(null)
+      dbgRefreshPage()
     }
   }
   else if(e.target.dataset&&e.target.dataset.dbgPtype!==undefined&&e.target.checked){st.paramType=e.target.value;dbgRefreshPage()}
   else if(e.target.dataset&&e.target.dataset.dbgBmode!==undefined&&e.target.checked){st.bodyMode=e.target.value;dbgRefreshPage()}
   else if(e.target.id==='dbgBinaryFile'){
     const f=e.target.files&&e.target.files[0];
+    if(currentRoute.modern){
+      st.binaryName='';st.binarySize=0;
+      const lbl=document.querySelector('#serviceDebug .dbg-file-name');if(lbl)lbl.textContent='未选择文件';
+    }
     if(f){
-      const isImg=/^image\//.test(f.type||'')||/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name||'');
-      if(!isImg){toast('仅支持常见图片格式（jpg / jpeg / png / gif / webp / bmp）');e.target.value='';return}
+      const isImg=currentRoute.modern?/\.(png|psd|jpe?g|bmp|gif|webp|svg|tiff)$/i.test(f.name||''):/^image\//.test(f.type||'')||/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name||'');
+      if(!isImg){toast(currentRoute.modern?'不支持该图片格式':'仅支持常见图片格式（jpg / jpeg / png / gif / webp / bmp）');e.target.value='';return}
       if(f.size>10*1024*1024){toast('文件大小不能超过 10MB');e.target.value='';return}
       st.binaryName=f.name;st.binarySize=f.size;
       const lbl=document.querySelector('.dbg-file-name');if(lbl)lbl.textContent=f.name;
@@ -7476,7 +7448,7 @@ document.addEventListener('click',e=>{
   const s=dbgCurrentService();if(!s)return;const st=debugStateFor(s);
   if(e.target.closest('[data-dbg-send]')){dbgSendRequest(s);return}
   const add=e.target.closest('[data-dbg-addrow]');
-  if(add){const k=add.dataset.dbgAddrow;(st[k]=st[k]||[]).push({key:'',value:''});dbgRefreshPage();return}
+  if(add){const k=add.dataset.dbgAddrow;(st[k]=st[k]||[]).push({enabled:true,key:'',value:''});dbgRefreshPage();return}
   const del=e.target.closest('[data-dbg-delrow]');
   if(del){const k=del.dataset.dbgDelrow,idx=Number(del.dataset.index);if(st[k])st[k].splice(idx,1);dbgRefreshPage();return}
 });

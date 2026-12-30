@@ -316,6 +316,8 @@ const seed={
    "instances": 2,
    "created": "2026-12-08",
    "config": {
+    "image": "IMG-5002", "imageName": "mindie-runtime", "imageVersion": "v35",
+    "previewExp": {"enabled": true},
     "accessName": "dsv4pro",
     "containerPort": 8000,
     "exposePort": 8000,
@@ -345,13 +347,15 @@ const seed={
    "model": "M-1005",
    "owner": "B厂商",
    "env": "生产",
-   "status": "已暂停",
+   "status": "已停止",
    "suspendedByEval": true,
    "endpoint": "/v1/chat/completions",
    "instances": 1,
    "created": "2026-12-12",
    "config": {
     "gpuType": "昇腾 910B-3",
+    "image": "IMG-5003", "imageName": "b-infer-runtime", "imageVersion": "v1.2",
+    "previewExp": {"enabled": false},
     "gpuCount": 1,
     "framework": "MindIE 1.0"
    },
@@ -1294,4 +1298,70 @@ if(!restored.models.some(m=>m.id==='M-1006')){
 }
 for(const d of restored.deployments||[]){if(d.name==='星河客服服务')d.name='A厂商客服服务';d.config=d.config||{};const defaults=d.id==='S-2001'?{accessName:'xzm',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:'service-b52ec965ecd14f20844ca4f87f35905f:8000/v1/chat/completions',externalAddress:'https://ai-llm.crec.cn/kunlun/ingress/api/68b329/6d939acb63f04c8b815c4c1db274c34e/ai-9bb68fc4de04446383036fd06ad46e9b/service-b52ec965ecd14f20844ca4f87f35905f/v1/chat/completions',protocol:'TCP',accessType:'HTTP',auth:'关闭'}:{accessName:'inference',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:`service-${String(d.id).toLowerCase()}:8000/v1/chat/completions`,externalAddress:d.endpoint||'—',protocol:'TCP',accessType:'HTTP',auth:'关闭'};for(const [key,value] of Object.entries(defaults))if(d.config[key]===undefined||d.config[key]==='')d.config[key]=value;}restored.vendorRoles=(restored.vendorRoles||[]).filter(r=>r.role!=='厂商管理员');(restored.vendors||[]).forEach(v=>(v.accounts||[]).forEach(a=>{if(a.role==='厂商管理员')a.role='厂商普通用户'}));const legacyRoles=['厂商管理员','领导查看','领导查看 / 审批'];for(const r of restored.adminRequests||[]){if(['tech','leader'].includes(r.requestRole)){r.requestRole='sys';r.requester='系统管理员'}if(legacyRoles.includes(r.requester))r.requester='系统管理员'}for(const l of restored.logs||[]){if(legacyRoles.includes(l.actorRole))l.actorRole='系统管理员';if(legacyRoles.includes(l.actor))l.actor='系统管理员'}const specDefaults={'M-1001':{paramSize:'671B（MoE）',cardType:'昇腾 910B-3',fixedCards:30,dynamicCards:16},'M-1002':{paramSize:'14B',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:8},'M-1003':{paramSize:'32B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:6},'M-1004':{paramSize:'7B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:4},'M-1005':{paramSize:'70B',cardType:'昇腾 910B-3',fixedCards:12,dynamicCards:8}};for(const m of restored.models||[]){const sd=specDefaults[m.id]||{paramSize:'—',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:0};if(m.paramSize===undefined)m.paramSize=sd.paramSize;if(m.cardType===undefined)m.cardType=sd.cardType;if(m.fixedCards===undefined)m.fixedCards=sd.fixedCards;if(m.dynamicCards===undefined)m.dynamicCards=sd.dynamicCards;if(m.estCompute===undefined)m.estCompute=m.cardType+' · '+((Number(m.fixedCards)||0)+(Number(m.dynamicCards)||0))+' 卡';if(m.opsConfigured===undefined)m.opsConfigured=(m.status==='已上架');if(m.evaluation===undefined)m.evaluation={status:(m.status==='已上架'||m.status==='待部署'||(restored.deployments||[]).some(d=>d.model===m.id))?'待评估':'未开始',items:{},conclusion:'',opinion:'',evaluator:'',evaluatedAt:'',reportNo:'',detection:{status:'未检测',at:'',items:[],conclusion:''}};if(m.evaluation.detection===undefined)m.evaluation.detection={status:'未检测',at:'',items:[],conclusion:''}}restored.physicalHosts=restored.physicalHosts||clone(seed.physicalHosts);restored.cardAllocations=restored.cardAllocations||clone(seed.cardAllocations);restored.appSystems=restored.appSystems||clone(seed.appSystems);restored.platformAccounts=restored.platformAccounts||clone(seed.platformAccounts);for(const d of restored.deployments||[]){if(!d.serial||!d.inferName){const created=String(d.created||'2026-12-08').replace(/[^0-9]/g,'')||'20261208';d.serial=d.serial||('S'+created+'-001');const mm=(restored.models||[]).find(x=>x.id===d.model);d.inferName=d.inferName||{serial:d.serial,applyName:mm?.name||d.name||'推理服务',appSystem:'',custom:''};}}if(!restored.alertSeedRev||restored.alertSeedRev<2){restored.alerts=clone(seed.alerts);restored.alertRules=clone(seed.alertRules);restored.alertSeedRev=2;}
 return restored}catch(e){return JSON.parse(JSON.stringify(seed))}}
-let db=loadDB();function saveDB(){localStorage.setItem(DB_KEY,JSON.stringify(db))}function resetDB(){db=JSON.parse(JSON.stringify(seed));saveDB();location.hash='#/dashboard';location.reload()}
+// 仅首次载入时补齐四种接入示例，保留已有应用和后续编辑、删除结果。
+function addAccessExamples(store){
+  if(store.accessExamplesAdded)return
+  const created='2026-12-16 09:00:00'
+  const scenarios=[
+    ['APP-3101','all','限流应用','所有服务共享每天 10,000 次调用和 100 万 Token。'],
+    ['APP-3102','all','限流服务','每个服务独享每天 10,000 次调用和 100 万 Token。'],
+    ['APP-3103','selected','限流应用','两项指定服务共享日额度，单独禁用不解除关联。'],
+    ['APP-3104','selected','限流服务','两项指定服务分别设置限额，可在服务行编辑。']
+  ]
+  for(const [id,serviceScope,rateMode,purpose] of scenarios){
+    if(store.apps.some(a=>a.id===id))continue
+    const selected=serviceScope==='selected'
+    const services=selected?['S-2001','S-2002']:store.deployments.filter(s=>s.status==='运行中').map(s=>s.id)
+    const app={
+      id,name:'对照'+id.slice(-2)+' '+(selected?'指定服务':'全部服务')+' '+rateMode,
+      owner:'平台',created,updated:created,purpose,status:'已接入',
+      serviceScope,services,rateMode,maxConcurrent:100,dailyCalls:10000,quota:10000,dailyTokens:1000000,
+      associatedAt:Object.fromEntries(services.map(sid=>[sid,created])),
+      appCode:'demoApp'+id.slice(-4),expires:'2099-12-31 23:59:59',ipAllowlist:''
+    }
+    if(selected)app.disabledServices=['S-2002']
+    if(selected&&rateMode==='限流服务'){
+      app.serviceLimits={
+        'S-2001':{maxConcurrent:80,dailyCalls:8000,dailyTokens:800000},
+        'S-2002':{maxConcurrent:20,dailyCalls:2000,dailyTokens:200000}
+      }
+    }
+    store.apps.push(app)
+  }
+  store.accessExamplesAdded=true
+}
+// 旧版示例存的是角色名。只补示例的创建人，不改已有姓名或恢复已删除的应用。
+function fillExampleCreators(apps){
+  const names={'APP-3001':'张运维','APP-3002':'李运维','APP-3101':'张三','APP-3102':'李四','APP-3103':'王五','APP-3104':'赵六'}
+  for(const app of apps){
+    if(names[app.id]&&(!app.createdBy||['系统管理员','平台用户'].includes(app.createdBy)))app.createdBy=names[app.id]
+  }
+}
+// 旧版内置样例缺少部署镜像快照。用户部署的服务不从模型当前配置反推镜像。
+function fillDeploymentExamples(services){
+  for(const s of services){
+    const example=seed.deployments.find(x=>x.id===s.id&&x.model===s.model)?.config
+    if(!example?.previewExp)continue
+    const c=s.config??={}
+    if(!c.image&&!c.imageName&&!c.imageVersion&&!c.imageFile){
+      c.image=example.image
+      c.imageName=example.imageName
+      c.imageVersion=example.imageVersion
+    }
+    c.previewExp??=clone(example.previewExp)
+  }
+}
+const SERVICE_STATES=['启动中','部分运行中','运行中','停止中','已停止','重试中','更新中']
+// 历史失败记录没有正在执行的重试任务。旧阻断记录保留启动限制。
+function normalizeServiceStates(services){
+  for(const s of services){
+    if(s.status==='已阻断')s.startBlocked=true
+    if(['已暂停','已阻断','启动失败'].includes(s.status))s.status='已停止'
+  }
+}
+let db=loadDB();
+normalizeServiceStates(db.deployments);
+fillDeploymentExamples(db.deployments);
+addAccessExamples(db);
+fillExampleCreators(db.apps);
+function saveDB(){localStorage.setItem(DB_KEY,JSON.stringify(db))}function resetDB(){db=JSON.parse(JSON.stringify(seed));saveDB();location.hash='#/dashboard';location.reload()}

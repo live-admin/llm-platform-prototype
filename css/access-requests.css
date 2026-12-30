@@ -1,0 +1,30 @@
+/* 模型接入申请单。列表和表单沿用公共组件。 */
+.ar-view .page-head-actions,.ar-view .ar-choice{display:flex;align-items:center;gap:var(--space-2)}
+.ar-view .page-head-actions{flex:none;flex-wrap:wrap}
+.ar-view a{text-decoration:none}
+.ar-view .toolbar-end a.btn{display:inline-flex;align-items:center}
+.ar-view .link{display:inline-flex;align-items:center;font-size:var(--font-control)}
+.ar-view .dp-name{font-size:var(--font-body)}
+.ar-view .ar-info{display:block;color:var(--muted);font-size:var(--font-note);font-weight:400;line-height:1.6}
+.ar-view .ar-notice{padding:var(--space-3) var(--space-4);background:var(--wash);color:var(--body);border-radius:var(--radius-control);margin:0 0 var(--space-4);white-space:pre-wrap;overflow-wrap:anywhere}
+.ar-view .wb-find{width:min(100%,32ch)}
+.ar-view table{table-layout:auto}
+.ar-view th,.ar-view td{padding:var(--space-3) var(--space-4)}
+.ar-view td{white-space:pre-wrap;overflow-wrap:anywhere;max-width:32ch}
+.ar-view .wb-listcard td:nth-last-child(-n+3){white-space:nowrap}
+.ar-view .wb-listcard tbody tr:hover{background:var(--table-head)}
+.ar-view .detail{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ar-view .detail label,.ar-view .ar-error{font-size:var(--font-note)}
+.ar-view .detail strong,.ar-view .ar-choice{font-size:var(--font-control)}
+.ar-view .ar-choice{min-height:var(--control-height);cursor:pointer}
+.ar-view .ar-choice input{accent-color:var(--blue);flex:none}
+.ar-view .ar-choice:has(input:disabled){color:var(--muted);cursor:not-allowed}
+.ar-view .ar-required,.ar-view .ar-error{color:var(--red)}
+.ar-view .ar-error:empty{display:none}
+.ar-view .field [aria-invalid=true]{border-color:var(--red)}
+.ar-view [data-ar-feedback] .field{margin-block:var(--space-3)}
+.ar-view form>.toolbar-end{position:sticky;bottom:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:var(--card-shadow);padding:var(--space-3) var(--space-4)}
+@media(max-width:1100px){
+  .ar-view .page-head{align-items:start;flex-direction:column}
+  .ar-view .page-head-actions{flex:auto}
+}
