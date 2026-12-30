@@ -115,8 +115,11 @@ const serviceDemo=(()=>{
       if(!ids.length)continue
       const mean=fn=>ids.reduce((sum,i)=>sum+fn(i),0)/ids.length
       const load=mean(i=>wave(at,i)),cpu=15+58*load,mem=43+21*load
-      const chip=card?wave(at,Number(card.split('-').pop())):mean(i=>wave(at,i+.8))
-      rows.push({at,network:[3+load*8,6+load*16],cpu:[s.config.cpu*cpu/100,cpu],memory:[s.config.memory*mem/100,mem],
+      const networkLoad=Array.from({length:Math.min(count,live)},(_,i)=>wave(at,i)).reduce((a,b)=>a+b,0)/Math.min(count,live)
+      const cards=Number(s.config.gpuCount)||1
+      const chip=card?wave(at,Number(card.split('-').pop())):mean(i=>
+        Array.from({length:cards},(_,j)=>wave(at,i*cards+j)).reduce((a,b)=>a+b,0)/cards)
+      rows.push({at,network:[3+networkLoad*8,6+networkLoad*16],cpu:[s.config.cpu*cpu/100,cpu],memory:[s.config.memory*mem/100,mem],
         gpu:[20+65*chip],vram:[32+18*chip],ratio:[(32+18*chip)/64*100]})
     }
     return rows

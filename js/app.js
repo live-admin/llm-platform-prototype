@@ -852,7 +852,7 @@ const deployView = (() => {
     name.classList.add('dp-naming')
     name.querySelector('.infer-tag').textContent='自动生成前缀'
     name.querySelector('.infer-part .infer-tag').textContent='自定义后缀'
-    name.querySelector('.field-help').textContent='前缀由部署流水号、模型名称和应用软件名称组成，完整名称须全平台唯一。'
+    name.querySelector('.field-help').textContent='前缀由模型名称和应用软件名称组成，完整名称须全平台唯一。'
     const fields=[...basic.querySelectorAll(':scope > .field')]
     const hints=['','可选择已导入成功的待部署或已上架模型。跨厂商模型需所属厂商提供推理镜像。','选择与模型及算力架构匹配的推理镜像。','选择已导入的镜像版本。','标准部署使用单实例，分布式部署适合多机并行。','需要按顺序扩缩容或删除副本时，选择 StatefulSet。']
     fields.forEach((f,i)=>{
@@ -961,7 +961,7 @@ const deployView = (() => {
           ['更换模型后如何确认镜像版本？','优先沿用上架时记录的镜像与版本。版本不可用时请重新选择。跨厂商模型需由所属厂商提供镜像。'],
           ['标准部署还是分布式部署？','单机能运行时选标准部署。一次推理需要多机协作时选分布式部署，先确认镜像和启动命令支持多机运行。'],
           ['工作负载类型怎么选？','副本可以互换时选 Deployment。需要固定标识时选 StatefulSet。分布式部署自动选择 StatefulSet，切回标准部署会恢复原选择。'],
-          ['推理服务名称怎么改？','前缀由部署流水号、模型名称和应用软件名称组成。后缀选填，最多 20 字，系统自动加短横线。全名最多 80 字，不能重名。']
+          ['推理服务名称怎么改？','前缀由模型名称和应用软件名称组成。后缀选填，最多 20 字，系统自动加短横线。全名最多 80 字，不能重名。']
         ],
         [
           ['资源组怎么选？','先匹配推理镜像所需的架构和芯片。弹性扩展资源组使用共享卡池，固定算力资源组可能限定厂商或模型。'],
@@ -2206,22 +2206,49 @@ const deployView = (() => {
     }
   }
   const present=v=>v!=null&&v!==''
-  const value=v=>present(v)?esc(v):'—'
-  function facts(items,columns=''){
-    return `<dl class="di-facts ${columns}">${items.map(([key,text])=>`<div><dt>${key}</dt><dd>${value(text)}</dd></div>`).join('')}</dl>`
-  }
   function accessRows(c){
     if(Array.isArray(c.access))return c.access
     return c.accessName||c.internalAddress||c.externalAddress||c.containerAddress?[c]:[]
   }
-  function accessBody(c){
-    return accessRows(c).map(a=>{
+  function callDrawer(s,trigger){
+    const rows=accessRows(s.config||{}).map(a=>{
       const local=a.containerAddress||(a.containerPort&&a.containerPath?`127.0.0.1:${a.containerPort}${a.containerPath}`:'')
-      const endpoint=(label,url)=>url&&url!=='—'?`<div class="di-url"><span>${label}</span>${address({endpoint:url})}</div>`:''
-      return `<section class="di-route"><h3>${value(a.accessName)}<small>${esc([a.protocol,a.accessType,a.scope].filter(Boolean).join(' · '))}</small></h3>
-        ${facts([['容器端口',a.containerPort],['暴露端口',a.exposePort],...(a.auth?[['鉴权',a.auth]]:[])])}
-        ${endpoint('容器内完整地址',local)}${endpoint('集群内调用地址',a.internalAddress)}${endpoint('集群外调用地址',a.externalAddress)}</section>`
-    }).join('')
+      const cell=endpoint=>endpoint&&endpoint!=='—'?address({endpoint}):'—'
+      return tr([esc(a.accessName||'—'),cell(local),cell(a.internalAddress),cell(a.externalAddress)])
+    })
+    const addresses=table(['名称','容器内完整地址','项目内服务调用地址','项目外服务调用地址'],rows,'尚未配置服务访问方式')
+    // 应用凭证沿用应用接入的权限，服务共享不授予查看凭证的权限。
+    const apps=can('apps')
+    openModal('服务调用',`<div class="di-calls">
+      ${apps?`<div class="wb-tabs" role="tablist" aria-label="服务调用">
+        <button class="wb-tab on" role="tab" aria-selected="true" aria-controls="di-addresses">服务调用</button>
+        <button class="wb-tab" role="tab" aria-selected="false" aria-controls="di-apps" tabindex="-1">应用接入</button>
+      </div>`:''}
+      <div id="di-addresses" ${apps?'role="tabpanel" aria-label="服务调用"':''}>${addresses}</div>
+      ${apps?'<div id="di-apps" role="tabpanel" aria-label="应用接入" hidden></div>':''}</div>`)
+    const modal=document.querySelector('#modalRoot .modal')
+    modal.addEventListener('click',copyAddress)
+    const tabs=[...modal.querySelectorAll('[role=tab]')]
+    for(const tab of tabs){
+      tab.onclick=()=>{
+        for(const item of tabs){
+          const active=item===tab
+          item.classList.toggle('on',active)
+          item.setAttribute('aria-selected',active)
+          item.tabIndex=active?0:-1
+          const panel=modal.querySelector('#'+item.getAttribute('aria-controls'))
+          panel.hidden=!active
+          if(panel.id==='di-apps'&&active)appView.mountServiceApps(panel,s,trigger)
+        }
+        tab.focus()
+      }
+      tab.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+        e.preventDefault()
+        tabs.find(item=>item!==tab).click()
+      }
+    }
+    focusDialog(modal,trigger)
   }
   // 老演示数据仅有实例数。模拟行只提供定位标识，不推断节点、健康或重启次数。
   function instances(s){
@@ -2284,15 +2311,10 @@ const deployView = (() => {
   }
   function showDetailPanel(s,trigger){
     const {di}=trigger.dataset
-    const c=s.config||{}
     let title,body
     if(di==='call'){
-      if(s.status!=='运行中')return
-      title=currentRoute.page==='service'?'调用信息':'调用地址'
-      body=`<div class="di-calls">
-        ${s.endpoint?`<div class="di-url"><span>服务路径</span>${address(s)}</div>`:''}
-        ${accessRows(c).length?'<p>请按调用方所在网络选择地址。容器内地址仅供核对端口和路径。</p>':''}
-        ${accessBody(c)||'<div class="empty">尚未配置服务访问方式</div>'}</div>`
+      if(s.status==='运行中')callDrawer(s,trigger)
+      return
     }else if(di==='edit'){
       if(role!=='vendor'||s.owner!==db.unit)return
       title='编辑配置'
@@ -2307,7 +2329,6 @@ const deployView = (() => {
     const modal=document.querySelector('#modalRoot .modal')
     if(di==='rename')bindDialogPickers(modal.querySelector('form'),modal)
     if(di==='edit')editLimits(s,modal)
-    if(di==='call')modal.addEventListener('click',copyAddress)
     focusDialog(modal,trigger)
   }
   async function copyAddress(e){
@@ -2623,8 +2644,7 @@ function deployImagePicker(){
   openModal('选择推理镜像',`<div class="df-table-wrap"><table class="df-table"><thead><tr><th></th><th>${v3?'镜像名称 / 版本数':'镜像名称 / 版本'}</th><th>适用场景</th><th>架构</th><th>芯片类型</th><th>更新时间</th></tr></thead><tbody>${rows||dfEmptyRow(6)}</tbody></table></div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button></div>`);
 }
 function appSystemDict(){return (db.appSystems||[]).filter(x=>(x.status||'启用')==='启用')}
-function nextDeploySerial(){const d=new Date(),ymd=String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),prefix='S'+ymd+'-';const nums=(db.deployments||[]).map(x=>String(x.serial||'')).filter(s=>s.startsWith(prefix)).map(s=>Number(s.slice(prefix.length))||0);return prefix+String((nums.length?Math.max(...nums):0)+1).padStart(3,'0')}
-function composeInferName(p){return [p.serial,p.applyName,p.appSystem,p.custom].map(x=>String(x||'').trim()).filter(Boolean).join('-')}
+function composeInferName(p){return [p.applyName,p.appSystem,p.custom].map(x=>String(x||'').trim()).filter(Boolean).join('-')}
 function inferNameExists(name){return (db.deployments||[]).some(s=>s.name===name)}
 function inferNameIssue(base,custom){
   const full=composeInferName({...base,custom});
@@ -2635,7 +2655,7 @@ function inferNameIssue(base,custom){
   if(inferNameExists(full))return '名称已存在，请'+(custom?'修改':'添加')+'后缀';
   return '';
 }
-function deploySyncInferName(){const p=document.querySelector('#deployInferNamePreview'),hint=document.querySelector('#deployInferUniqueHint'),prefixEl=document.querySelector('#deployInferPrefix'),suffix=document.querySelector('#deployCustomName');if(!p)return;const v=id=>String(document.querySelector(id)?.value||'').trim();const base={serial:v('#deploySerial'),applyName:v('#deployApplyName'),appSystem:v('#deployAppSystem')};const prefix=composeInferName(base),custom=v('#deployCustomName'),full=composeInferName({...base,custom});if(prefixEl)prefixEl.textContent=prefix||'—';p.textContent=full||'—';p.title=full;const error=base.applyName?inferNameIssue(base,custom):'';if(hint){hint.textContent=error||(full?'✓ 名称可用':'');hint.className='infer-unique '+(error?'dup':'ok')}if(suffix){suffix.setCustomValidity(error);suffix.setAttribute('aria-invalid',String(!!error))}const fb=p.parentElement;if(fb&&fb.classList.contains('dv-name-check')){const selModel=!!(document.querySelector('#deployModelId')?.value||document.querySelector('#deployModelSelect')?.value);fb.hidden=!selModel;p.hidden=!custom||!!error;p.title=full}}
+function deploySyncInferName(){const p=document.querySelector('#deployInferNamePreview'),hint=document.querySelector('#deployInferUniqueHint'),prefixEl=document.querySelector('#deployInferPrefix'),suffix=document.querySelector('#deployCustomName');if(!p)return;const v=id=>String(document.querySelector(id)?.value||'').trim();const base={applyName:v('#deployApplyName'),appSystem:v('#deployAppSystem')};const prefix=composeInferName(base),custom=v('#deployCustomName'),full=composeInferName({...base,custom});if(prefixEl)prefixEl.textContent=prefix||'—';p.textContent=full||'—';p.title=full;const error=base.applyName?inferNameIssue(base,custom):'';if(hint){hint.textContent=error||(full?'✓ 名称可用':'');hint.className='infer-unique '+(error?'dup':'ok')}if(suffix){suffix.setCustomValidity(error);suffix.setAttribute('aria-invalid',String(!!error))}const fb=p.parentElement;if(fb&&fb.classList.contains('dv-name-check')){const selModel=!!(document.querySelector('#deployModelId')?.value||document.querySelector('#deployModelSelect')?.value);fb.hidden=!selModel;p.hidden=!custom||!!error;p.title=full}}
 /* 仅「推理服务名称」一个字段的 V3 展示：前缀+后缀拼成一行（自动短横线连接），下方实时名称检查条 */
 function setupInferNameField(){
   const prefixEl=document.querySelector('#deployInferPrefix');if(!prefixEl)return;
@@ -2657,21 +2677,20 @@ function setupInferNameField(){
 }
 function openInferNameModal(s){
   if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}
-  const inf=s.inferName||{},serial=s.serial||inf.serial||nextDeploySerial(),cur=inf.appSystem||'',opts=[...new Set([...appSystemDict().map(x=>x.name),...(cur?[cur]:[])])],apply=inf.applyName||model(s.model)?.name||'';
-  openModal('修改推理服务名称',`<form id="inferNameForm" data-id="${s.id}"><div class="banner">推理服务名称由「系统部署流水号 + 申请名称 + 应用系统名称 + 自定义」组成；系统部署流水号由平台生成，不可修改。</div><div class="form-grid wizard-form-grid"><div class="field"><label>系统部署流水号</label><input class="input" value="${esc(serial)}" readonly></div><div class="field"><label>申请名称 <em>*</em></label><input class="input" name="applyName" required maxlength="40" value="${esc(apply)}"></div><div class="field"><label>应用系统名称 <em>*</em></label><select class="select" name="appSystem" required><option value="">请选择应用系统</option>${opts.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>自定义</label><input class="input" name="customName" maxlength="20" value="${esc(inf.custom||'')}" placeholder="选填"></div></div><div class="infer-preview">推理服务名称：<b id="inferNamePreview">${esc(composeInferName({serial,applyName:apply,appSystem:cur,custom:inf.custom||''}))}</b></div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);
+  const inf=s.inferName||{},cur=inf.appSystem||'',opts=[...new Set([...appSystemDict().map(x=>x.name),...(cur?[cur]:[])])],apply=inf.applyName||model(s.model)?.name||'';
+  openModal('修改推理服务名称',`<form id="inferNameForm" data-id="${s.id}"><div class="form-grid wizard-form-grid"><div class="field"><label>申请名称 <em>*</em></label><input class="input" name="applyName" required maxlength="40" value="${esc(apply)}"></div><div class="field"><label>应用系统名称 <em>*</em></label><select class="select" name="appSystem" required><option value="">请选择应用系统</option>${opts.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>自定义</label><input class="input" name="customName" maxlength="20" value="${esc(inf.custom||'')}" placeholder="选填"></div></div><div class="infer-preview">推理服务名称：<b id="inferNamePreview">${esc(composeInferName({applyName:apply,appSystem:cur,custom:inf.custom||''}))}</b></div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);
 }
 function deployBasicSection(sel){
   const preselect=sel?.id||'',img=deployInitialImage(sel)
-  const serial=nextDeploySerial(),appSoftware=sel?.appSoftware||'—';
+  const appSoftware=sel?.appSoftware||'';
   return `<div class="field"><label>推理服务名称 <em>*</em></label>
-    <div class="infer-assembled"><span class="infer-tag">系统部署流水号 + 模型名称 + 应用软件名称（自动拼装）</span><div class="infer-prefix" id="deployInferPrefix">${esc(composeInferName({serial,applyName:sel?sel.name:'',appSystem:appSoftware}))}</div></div>
-    <input type="hidden" name="serial" id="deploySerial" value="${esc(serial)}">
+    <div class="infer-assembled"><span class="infer-tag">模型名称 + 应用软件名称（自动拼装）</span><div class="infer-prefix" id="deployInferPrefix">${esc(composeInferName({applyName:sel?sel.name:'',appSystem:appSoftware}))}</div></div>
     <input type="hidden" name="applyName" id="deployApplyName" value="${esc(sel?sel.name:'')}">
     <input type="hidden" name="appSystem" id="deployAppSystem" value="${esc(appSoftware)}">
     <div class="infer-part"><span class="infer-tag">自定义</span><input class="input" name="customName" id="deployCustomName" placeholder="选填，如：生产 / 客服问答" aria-label="推理服务名称自定义后缀"></div>
     <div class="infer-preview">推理服务名称：<b id="deployInferNamePreview">—</b></div>
     <div class="infer-unique" id="deployInferUniqueHint" role="status"></div>
-    <small class="field-help">前缀由部署流水号、模型名称和应用软件名称组成，系统自动加短横线；后缀选填、最多 20 字；全名最多 80 字，不能重名。</small></div>
+    <small class="field-help">前缀由模型名称和应用软件名称组成，系统自动加短横线；后缀选填、最多 20 字；全名最多 80 字，不能重名。</small></div>
   <div class="field"><label>模型配置 <em>*</em></label>
     <input type="hidden" name="modelMode" value="模型选择">
     <div class="df-inline">
@@ -3107,6 +3126,53 @@ const appView=(()=>{
     return `<span class="dp-address"><code>${esc(show?a.appCode:maskAppCode(a.appCode))}</code>
       <button type="button" data-av="reveal" data-id="${esc(a.id)}" aria-label="${text}" title="${text}" aria-pressed="${show}">${icon(show?'hide':'eye')}</button>
       ${show||detail?`<button type="button" data-av="copy" data-id="${esc(a.id)}" title="复制 AppCode" aria-label="复制 AppCode">${icon('copy')}${detail?'复制':''}</button>`:''}</span>`
+  }
+  function mountServiceApps(panel,s,trigger){
+    if(!can('apps'))return
+    if(!panel.firstChild)panel.innerHTML=`<div class="di-filters">
+      <label class="wb-find">${icon('search')}<input type="search" aria-label="应用名称" placeholder="请输入应用名称"></label>
+      <select class="select" aria-label="应用状态"><option>全部</option><option selected>启用中</option><option>已禁用</option></select>
+      </div><div data-call-list></div>`
+    const search=panel.querySelector('input'),select=panel.querySelector('select')
+    const related=a=>linked(a).some(item=>item.id===s.id)
+    const stateOf=a=>status(a)==='已停用'?'已禁用':'启用中'
+    let page=0
+    function draw(){
+      const q=search.value.trim().toLowerCase()
+      const list=db.apps.filter(a=>related(a)&&a.name.toLowerCase().includes(q)&&(select.value==='全部'||select.value===stateOf(a)))
+      const pages=Math.ceil(list.length/10)
+      page=Math.max(0,Math.min(page,pages-1))
+      const rows=list.slice(page*10,page*10+10).map(a=>{
+        const label=stateOf(a),id=esc(a.id)
+        const actions=pending(a.id)?operations(a,true):`
+          <button class="link" data-av="toggle" data-id="${id}" ${expired(a)?'disabled title="应用已过期"':''}>${label==='启用中'?'禁用':'启用'}</button>
+          <button class="link" data-av="unlink" data-id="${id}" ${specified(a)?'':'disabled title="关联全部服务的应用不可单独取消关联"'}>取消关联</button>`
+        return tr([`<a class="dp-name" href="${url(a.id)}">${esc(a.name)}</a>`,code(a),
+          `<span class="badge ${label==='已禁用'?'red':''}">${label}</span>`,esc(a.purpose||'—'),`<div class="dp-actions">${actions}</div>`])
+      })
+      panel.querySelector('[data-call-list]').innerHTML=table(['应用名称','AppCode','应用状态','应用描述','操作'],rows,'暂无符合条件的应用')+
+        (list.length?`<div class="dp-count">共 ${list.length} 条${pages>1?`<div class="dp-actions">
+          <button class="btn small" data-page="-1" ${page?'':'disabled'}>上一页</button>${page+1} / ${pages}
+          <button class="btn small" data-page="1" ${page+1<pages?'':'disabled'}>下一页</button></div>`:''}</div>`:'')
+    }
+    search.oninput=select.onchange=()=>{page=0;draw()}
+    panel.onclick=e=>{
+      const b=e.target.closest('button')
+      if(!b||!can('apps'))return
+      if(b.dataset.page){page+=Number(b.dataset.page);draw();return}
+      const a=appById(b.dataset.id)
+      if(!a||!related(a))return draw()
+      const action=b.dataset.av
+      if(action==='reveal'||action==='copy')return credentialAction(a,b)
+      if(!canChange(a))return draw()
+      // 复用应用接入的确认框和审核逻辑，焦点返回原服务入口。
+      closeModal()
+      queueMicrotask(()=>{
+        if(action==='toggle'&&!expired(a))requestChange(a,trigger)
+        if(action==='unlink'&&specified(a))unlinkServices(a,trigger,new Set([s.id]))
+      })
+    }
+    draw()
   }
   function entries(){
     const queue=requests().filter(r=>r.status==='待复核'&&r.payload.newApp).map(r=>({a:r.payload.newApp,r,newEntry:true}))
@@ -3854,8 +3920,7 @@ const appView=(()=>{
     render()
     toast('已'+action+'「'+a.name+'」对「'+s.name+'」的调用授权')
   }
-  function unlinkServices(a,b){
-    const selected=new Set([...b.closest('.av-rel').querySelectorAll('[data-av-pick]:checked')].map(el=>el.value))
+  function unlinkServices(a,b,selected=new Set([...b.closest('.av-rel').querySelectorAll('[data-av-pick]:checked')].map(el=>el.value))){
     const items=linked(a),removed=items.filter(s=>selected.has(s.id)),keep=items.filter(s=>!selected.has(s.id))
     if(!removed.length||removed.length!==selected.size)return toast('请重新选择关联服务。')
     const list=removed.map(s=>`<li>${esc(s.name)} · ${esc(s.id)}</li>`).join('')
@@ -4036,7 +4101,7 @@ const appView=(()=>{
     }
     render()
   }
-  return {page,mount,addMenu,dialog,review,sync,pending,status,displayStatus,linked,blocked,limitsFor}
+  return {page,mount,addMenu,dialog,review,sync,pending,status,displayStatus,linked,blocked,limitsFor,mountServiceApps}
 })()
 
 
@@ -4046,7 +4111,7 @@ function appsPage(){const list=role==='vendor'?own(db.apps):db.apps;const rows=l
 function appAvailableServices(){return (role==='sys'?db.deployments:visibleItems(db.deployments,'部署服务')).filter(s=>s.status==='运行中')}
 function appForm(){if(role!=='sys')return head('无权新建应用','只有系统管理员可以创建应用。',btn('返回应用列表','route-apps','soft'));const online=appAvailableServices();return `${head('新建应用','设置服务关联、限流阈值、访问期限和 IP 范围。')}${panel('应用配置',`<form id="appForm" class="app-form" novalidate><div class="banner">应用接入属于高权限操作：提交后由授权管理员复核，通过后才创建应用并生成调用凭证。</div><div class="app-form-row"><label class="app-form-label">应用来源 <em>*</em></label><div class="app-form-control"><div class="radio-row"><label><input type="radio" name="appSource" value="manual" checked> 手动创建</label><label><input type="radio" name="appSource" value="agent"> 绑定智能体平台应用</label></div><small>选择“绑定智能体平台应用”时，从智能体平台已有应用中选择并绑定名称。</small></div></div><div class="app-form-row" id="agentAppRow" hidden><label class="app-form-label">智能体平台应用 <em>*</em></label><div class="app-form-control"><select class="select" name="agentAppId" id="agentAppId"><option value="">请选择智能体平台应用</option>${(db.agentApps||[]).map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.scene||'')}</option>`).join('')}</select><small>绑定后应用名称取自智能体平台，调用凭证仍在本平台生成与管理。</small></div></div><div class="app-form-row"><label class="app-form-label">应用名称 <em>*</em></label><div class="app-form-control"><input class="input" name="name" required maxlength="30" pattern="[A-Za-z0-9_\-\u4e00-\u9fff ]+" placeholder="请输入应用名称"><small>30 个字符以内，支持中英文、数字、下划线、中划线和空格</small></div></div><div class="app-form-row"><label class="app-form-label">关联服务</label><div class="app-form-control"><div class="radio-row"><label><input type="radio" name="serviceScope" value="all" checked> 全部服务</label><label><input type="radio" name="serviceScope" value="selected"> 指定服务</label></div><div id="appServicePicker" class="app-service-picker" hidden><div class="app-service-tabs"><strong>部署服务</strong></div><div class="app-service-options">${online.map(s=>`<label><input type="checkbox" name="services" value="${s.id}"><span>${esc(s.name)}</span><small>${esc(model(s.model)?.name||'')} · ${esc(s.owner)}</small></label>`).join('')||'<div class="empty">当前没有可关联的部署服务</div>'}</div></div><small>指定服务可多选；全部服务会关联平台当前可用的部署服务。</small></div></div><div class="app-form-row"><label class="app-form-label">限流策略 <em>*</em></label><div class="app-form-control"><div class="radio-row"><label><input type="radio" name="rateType" value="application" checked> 限流应用</label><label><input type="radio" name="rateType" value="service"> 限流服务</label></div><small data-rate-help>应用所关联服务共享调用次数和 Token 数限流阈值。</small><div class="app-limit-box"><label>单服务峰值并发限制<input class="input" name="maxConcurrent" type="number" min="1" value="100" required><small>请输入 [1-1M] 的正整数</small></label><label><span data-rate-label="dailyCalls">最大调用次数 / 天</span><input class="input" name="dailyCalls" type="number" min="1" value="10000" required><small>请输入 [1-1M] 的正整数</small></label><label><span data-rate-label="dailyTokens">最大消耗 Token 数 / 天</span><input class="input" name="dailyTokens" type="number" min="1" value="1000000" required><small>请输入 [1-1M] 的正整数</small></label></div></div></div><div class="app-form-row"><label class="app-form-label">过期时间 <em>*</em></label><div class="app-form-control"><div class="radio-row"><label><input type="radio" name="expiresMode" value="fixed" checked> 固定时间段</label><label><input type="radio" name="expiresMode" value="custom"> 自定义时间段</label></div><select class="select" name="expiresFixed" id="expiresFixed"><option value="1天">1天</option><option value="15天">15天</option><option value="30天" selected>30天</option><option value="不限期">不限期</option></select><input class="input" name="expiresAt" type="date" id="expiresAt" hidden><small id="expiryHelp">选择应用访问有效期。</small></div></div><div class="app-form-row"><label class="app-form-label">IP限制</label><div class="app-form-control"><textarea class="textarea" name="ipAllowlist" placeholder="请输入允许访问的网段；可换行输入多个 IP 或网段"></textarea><small>示例：192.168.0.0/24</small></div></div><div class="app-form-row"><label class="app-form-label">应用描述</label><div class="app-form-control"><textarea class="textarea" name="purpose" maxlength="200" id="appPurpose" placeholder="请输入应用描述"></textarea><small class="char-count" data-count-for="appPurpose">0/200</small></div></div><div class="toolbar-end"><button class="btn" type="button" data-action="route-apps">取消</button><button class="btn primary" type="submit">立即新建</button></div></form>`)}`}
 function serviceAccessTable(s){const c=s.config||{},containerPort=c.containerPort||8000,exposedPort=c.exposePort||8000,containerAddress=c.containerAddress||`127.0.0.1:${containerPort}/v1/chat/completions`,internalAddress=c.internalAddress||`service-${String(s.id).toLowerCase()}:${exposedPort}/v1/chat/completions`,externalAddress=c.externalAddress||s.endpoint||'—';const markup=table(['名称','容器端口','暴露端口','容器内完整地址','集群内调用地址','集群外调用地址','协议','访问类型','鉴权'],[tr([esc(c.accessName||s.name||'inference'),esc(containerPort),esc(exposedPort),`<code class="service-address">${esc(containerAddress)}</code>`,`<code class="service-address">${esc(internalAddress)}</code>`,`<code class="service-address">${esc(externalAddress)}</code>`,esc(c.protocol||'TCP'),esc(c.accessType||'HTTP'),esc(c.auth==='开启'?'已开启':'—')])]);return markup.replace('class="table-wrap"','class="table-wrap service-access-table"')}
-function serviceInfoPage(s,m,linked,shared){const c=s.config||{},count=Math.max(0,Math.min(10,Number(s.instances)||0)),gpuName=String(c.gpuType||'昇腾 910B-3').toLowerCase().replaceAll(' ','-'),created=s.created||'—';const basic=[['服务名称',s.name],['系统部署流水号',s.serial||s.inferName?.serial||'—'],['申请名称',s.inferName?.applyName||'—'],['应用系统名称',s.inferName?.appSystem||'—'],['自定义',s.inferName?.custom||'—'],['服务类型',c.serviceType||'镜像服务'],['版本状态',statusBadge(s.status)],['镜像类型',`<span class="badge info">${esc(c.imageType||'平台预置镜像')}</span>`],['部署状态',`<span class="deployment-state"><b>D</b> Deployment</span>`],['部署方式',c.deployMode||'标准部署'],['镜像文件',esc(c.imageFile||c.framework||c.imageVersion||'—')],['资源类型',`<span class="badge info">${esc(c.cardKind||'加速卡')}</span> ${esc(c.gpuType||'昇腾 910B-3')}`],['服务创建人',esc(c.createdBy||s.owner||'conf_admin')],['调用信息',`<button class="link" data-service-action="view-call-info">查看调用信息</button>`],['请求限流',esc(c.rateLimit||'不限流')],['创建时间',esc(created)],['内容安全审核',`<span class="cs-dot"></span>${esc(c.contentSafety||'关闭')}`],['更新时间',esc(s.updated||created)],['业务类型',esc(c.businessType||'其他/其他')],['镜像文件描述',esc(c.imageDesc||c.imageFileDesc||'v1.7.0-mindspore2.8.0-openeuler24.03-cann8.0-mindie1.0-py310')],['备注',esc(c.remark||'—')]];;const basicHtml=basic.map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${label==='版本状态'?value:value}</strong></div>`).join('');const instanceRows=Array.from({length:count},(_,i)=>tr([`ai-${String(s.id).replace(/[^a-z0-9]/gi,'').toLowerCase()}-${String(i+1).padStart(2,'0')}`,statusBadge(s.status),'pm-bed50007',Array.from({length:Number(c.gpuCount)||2},(_,j)=>`${gpuName}-${4+j}`).join(', '),String(s.restartCount||0),created,`<button class="link" data-service-action="instance-logs">日志</button> <button class="link" data-service-action="instance-events">事件</button>`]));const envRows=String(c.envVars||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.indexOf('=');return tr([esc(i<0?line:line.slice(0,i)),esc(i<0?'':line.slice(i+1))])});const command=c.startCommand||'mindspore_serving --model /model --host 0.0.0.0 --port 8000';const advanced=[['控制台类型',c.consoleType||'无'],['自动重启',c.autoRestart||'开启'],['用户 UID',c.uid||'—'],['文件系统组',c.gid||'—'],['主机容器内目录',c.hostContainerDir||'—'],['是否挂载时区',c.mountTimezone||'否'],['停止超时',c.stopTimeout?`${c.stopTimeout} 秒`:'—'],['主机地址',c.hostAddress||'/usr/share/zoneinfo/Asia/Shanghai']];const controls=role==='vendor'&&!shared?`<div class="service-panel-actions"><button class="btn" data-service-action="switch">切换版本</button> <button class="btn danger" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'停止':'启动'}</button> <button class="btn primary" data-service-action="edit">编辑</button></div>`:'';const adminControls=['sys','security'].includes(role)?`<div class="service-panel-actions"><button class="btn primary" data-service-action="edit-infer-name">修改推理服务名称</button></div>`:'';return `${panel('基本信息 <span class="cur-version">当前版本 | V1</span>',`<div class="detail-grid service-basic-grid">${basicHtml}</div>`,controls||adminControls)}${panel('资源部署信息',`<h3 class="service-subsection-title">资源组与实例配置</h3><div class="detail-grid service-resource-grid">${[['资源组',c.resourceGroup||(rgById(s.rg)||{}).name||'平台弹性扩展资源组'],['资源组类型',(rgById(s.rg)||{}).rgType||'弹性扩展资源组'],['运行实例',`${count} 个`],['单实例算力卡',`${c.gpuCount||2} ${esc(c.gpuType||'昇腾 910B-3')}`],['单实例 CPU',`${c.cpu||30} 核`],['单实例内存',`${c.memory||250} GB`]].map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${value}</strong></div>`).join('')}</div><div class="service-section-heading"><h3 class="service-subsection-title">实例列表</h3><span>实际/期望启动数：<b>${count}/${count}</b></span></div>${table(['实例名称','实例状态','节点','算力卡','重启次数','创建时间','操作'],instanceRows,'暂无实例数据。')}`)}${panel('基础服务配置',`<h3 class="service-subsection-title">模型配置</h3><div class="detail-grid service-resource-grid">${[['模型配置',c.modelConfig||'模型选择'],['模型名称',m?.name||'—'],['容器映射目录',c.mountPath||'/model'],['模型版本',m?.version||'—']].map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${esc(value)}</strong></div>`).join('')}</div><h3 class="service-subsection-title">启动命令</h3><div class="detail-grid service-resource-grid"><div class="detail"><label>工作空间</label><strong>${esc(c.workspace||'/workspace')}</strong></div></div><div class="start-command-display"><pre>${esc(command)}</pre></div><h3 class="service-subsection-title">服务访问方式</h3>${serviceAccessTable(s)}<h3 class="service-subsection-title">环境变量</h3>${table(['变量名','变量值'],envRows,'暂无环境变量。')}<h3 class="service-subsection-title">代码配置</h3>${table(['代码/数据集存储路径','映射的容器内部目录','是否只读'],c.codeConfig?[tr([esc(c.codeConfig),esc(c.mountPath||'/workspace'),c.codeReadOnly?'是':'否'])]:[],'暂无代码配置。')}`)}${panel('高级服务配置',`<h3 class="service-subsection-title">高级配置</h3><div class="detail-grid service-resource-grid">${advanced.map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${esc(value)}</strong></div>`).join('')}</div><h3 class="service-subsection-title">配置文件</h3>${table(['配置类型','配置名','容器映射文件','读写权限','配置内容'],[],'暂无配置文件。')}<h3 class="service-subsection-title">健康检查</h3><div class="service-health-list"><div>启动状态检测：<b>${esc(c.startupCheck||'无健康检查')}</b></div><div>就绪状态检测：<b>${esc(c.readinessCheck||'无健康检查')}</b></div><div>存活状态检测：<b>${esc(c.livenessCheck||'无健康检查')}</b></div></div><h3 class="service-subsection-title">自动扩缩容</h3><div class="detail"><label>自动扩缩容</label><strong>${esc(c.autoscaling||'关闭')}</strong></div><h3 class="service-subsection-title">滚动更新</h3><div class="detail"><label>更新方式</label><strong>${esc(c.rollingUpdate||'关闭')}</strong></div>`)}${role==='sys'?panel('已关联业务系统应用',table(['应用名称','创建人','状态','操作'],linked.map(a=>tr([esc(a.name),esc(a.createdBy||'系统管理员'),statusBadge(a.status),`<button class="link" data-action="app" data-id="${a.id}">查看应用</button>`])),'暂无关联应用。可在应用详情中将此服务授权给多个应用。')):''}`}
+function serviceInfoPage(s,m,linked,shared){const c=s.config||{},count=Math.max(0,Math.min(10,Number(s.instances)||0)),gpuName=String(c.gpuType||'昇腾 910B-3').toLowerCase().replaceAll(' ','-'),created=s.created||'—';const basic=[['服务名称',s.name],['申请名称',s.inferName?.applyName||'—'],['应用系统名称',s.inferName?.appSystem||'—'],['自定义',s.inferName?.custom||'—'],['服务类型',c.serviceType||'镜像服务'],['版本状态',statusBadge(s.status)],['镜像类型',`<span class="badge info">${esc(c.imageType||'平台预置镜像')}</span>`],['部署状态',`<span class="deployment-state"><b>D</b> Deployment</span>`],['部署方式',c.deployMode||'标准部署'],['镜像文件',esc(c.imageFile||c.framework||c.imageVersion||'—')],['资源类型',`<span class="badge info">${esc(c.cardKind||'加速卡')}</span> ${esc(c.gpuType||'昇腾 910B-3')}`],['服务创建人',esc(c.createdBy||s.owner||'conf_admin')],['调用信息',`<button class="link" data-service-action="view-call-info">查看调用信息</button>`],['请求限流',esc(c.rateLimit||'不限流')],['创建时间',esc(created)],['内容安全审核',`<span class="cs-dot"></span>${esc(c.contentSafety||'关闭')}`],['更新时间',esc(s.updated||created)],['业务类型',esc(c.businessType||'其他/其他')],['镜像文件描述',esc(c.imageDesc||c.imageFileDesc||'v1.7.0-mindspore2.8.0-openeuler24.03-cann8.0-mindie1.0-py310')],['备注',esc(c.remark||'—')]];;const basicHtml=basic.map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${label==='版本状态'?value:value}</strong></div>`).join('');const instanceRows=Array.from({length:count},(_,i)=>tr([`ai-${String(s.id).replace(/[^a-z0-9]/gi,'').toLowerCase()}-${String(i+1).padStart(2,'0')}`,statusBadge(s.status),'pm-bed50007',Array.from({length:Number(c.gpuCount)||2},(_,j)=>`${gpuName}-${4+j}`).join(', '),String(s.restartCount||0),created,`<button class="link" data-service-action="instance-logs">日志</button> <button class="link" data-service-action="instance-events">事件</button>`]));const envRows=String(c.envVars||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.indexOf('=');return tr([esc(i<0?line:line.slice(0,i)),esc(i<0?'':line.slice(i+1))])});const command=c.startCommand||'mindspore_serving --model /model --host 0.0.0.0 --port 8000';const advanced=[['控制台类型',c.consoleType||'无'],['自动重启',c.autoRestart||'开启'],['用户 UID',c.uid||'—'],['文件系统组',c.gid||'—'],['主机容器内目录',c.hostContainerDir||'—'],['是否挂载时区',c.mountTimezone||'否'],['停止超时',c.stopTimeout?`${c.stopTimeout} 秒`:'—'],['主机地址',c.hostAddress||'/usr/share/zoneinfo/Asia/Shanghai']];const controls=role==='vendor'&&!shared?`<div class="service-panel-actions"><button class="btn" data-service-action="switch">切换版本</button> <button class="btn danger" data-action="toggle-service" data-id="${s.id}">${s.status==='运行中'?'停止':'启动'}</button> <button class="btn primary" data-service-action="edit">编辑</button></div>`:'';const adminControls=['sys','security'].includes(role)?`<div class="service-panel-actions"><button class="btn primary" data-service-action="edit-infer-name">修改推理服务名称</button></div>`:'';return `${panel('基本信息 <span class="cur-version">当前版本 | V1</span>',`<div class="detail-grid service-basic-grid">${basicHtml}</div>`,controls||adminControls)}${panel('资源部署信息',`<h3 class="service-subsection-title">资源组与实例配置</h3><div class="detail-grid service-resource-grid">${[['资源组',c.resourceGroup||(rgById(s.rg)||{}).name||'平台弹性扩展资源组'],['资源组类型',(rgById(s.rg)||{}).rgType||'弹性扩展资源组'],['运行实例',`${count} 个`],['单实例算力卡',`${c.gpuCount||2} ${esc(c.gpuType||'昇腾 910B-3')}`],['单实例 CPU',`${c.cpu||30} 核`],['单实例内存',`${c.memory||250} GB`]].map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${value}</strong></div>`).join('')}</div><div class="service-section-heading"><h3 class="service-subsection-title">实例列表</h3><span>实际/期望启动数：<b>${count}/${count}</b></span></div>${table(['实例名称','实例状态','节点','算力卡','重启次数','创建时间','操作'],instanceRows,'暂无实例数据。')}`)}${panel('基础服务配置',`<h3 class="service-subsection-title">模型配置</h3><div class="detail-grid service-resource-grid">${[['模型配置',c.modelConfig||'模型选择'],['模型名称',m?.name||'—'],['容器映射目录',c.mountPath||'/model'],['模型版本',m?.version||'—']].map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${esc(value)}</strong></div>`).join('')}</div><h3 class="service-subsection-title">启动命令</h3><div class="detail-grid service-resource-grid"><div class="detail"><label>工作空间</label><strong>${esc(c.workspace||'/workspace')}</strong></div></div><div class="start-command-display"><pre>${esc(command)}</pre></div><h3 class="service-subsection-title">服务访问方式</h3>${serviceAccessTable(s)}<h3 class="service-subsection-title">环境变量</h3>${table(['变量名','变量值'],envRows,'暂无环境变量。')}<h3 class="service-subsection-title">代码配置</h3>${table(['代码/数据集存储路径','映射的容器内部目录','是否只读'],c.codeConfig?[tr([esc(c.codeConfig),esc(c.mountPath||'/workspace'),c.codeReadOnly?'是':'否'])]:[],'暂无代码配置。')}`)}${panel('高级服务配置',`<h3 class="service-subsection-title">高级配置</h3><div class="detail-grid service-resource-grid">${advanced.map(([label,value])=>`<div class="detail"><label>${label}</label><strong>${esc(value)}</strong></div>`).join('')}</div><h3 class="service-subsection-title">配置文件</h3>${table(['配置类型','配置名','容器映射文件','读写权限','配置内容'],[],'暂无配置文件。')}<h3 class="service-subsection-title">健康检查</h3><div class="service-health-list"><div>启动状态检测：<b>${esc(c.startupCheck||'无健康检查')}</b></div><div>就绪状态检测：<b>${esc(c.readinessCheck||'无健康检查')}</b></div><div>存活状态检测：<b>${esc(c.livenessCheck||'无健康检查')}</b></div></div><h3 class="service-subsection-title">自动扩缩容</h3><div class="detail"><label>自动扩缩容</label><strong>${esc(c.autoscaling||'关闭')}</strong></div><h3 class="service-subsection-title">滚动更新</h3><div class="detail"><label>更新方式</label><strong>${esc(c.rollingUpdate||'关闭')}</strong></div>`)}${role==='sys'?panel('已关联业务系统应用',table(['应用名称','创建人','状态','操作'],linked.map(a=>tr([esc(a.name),esc(a.createdBy||'系统管理员'),statusBadge(a.status),`<button class="link" data-action="app" data-id="${a.id}">查看应用</button>`])),'暂无关联应用。可在应用详情中将此服务授权给多个应用。')):''}`}
 
 /* ===== 服务指标详情：折线 / 柱状图（与原系统风格一致） ===== */
 function metricSvg(opts){
@@ -4602,12 +4667,12 @@ function submitForm(form,submitter){const data=new FormData(form);if(form.id==='
     if(get('deployMode')==='分布式部署'&&get('workload')!=='StatefulSet'){toast('分布式部署需使用 StatefulSet');return}
     if(!rgById(get('rg'))){toast('请选择资源组');return}
   }
-  const serial=get('serial')||nextDeploySerial(),applyName=get('applyName'),appSystem=get('appSystem'),customName=get('customName');
+  const applyName=get('applyName'),appSystem=get('appSystem'),customName=get('customName');
   if(!applyName){toast('请输入申请名称');return}
   if(!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,40}$/.test(applyName)){toast('申请名称仅支持中英文、数字、空格、下划线、中划线和小数点，40 字以内');return}
   if(!appSystem){toast('请选择应用系统名称');return}
-  const name=composeInferName({serial,applyName,appSystem,custom:customName});
-  const nameIssue=inferNameIssue({serial,applyName,appSystem},customName);
+  const name=composeInferName({applyName,appSystem,custom:customName});
+  const nameIssue=inferNameIssue({applyName,appSystem},customName);
   if(nameIssue){toast(nameIssue);const el=document.querySelector('#deployCustomName');if(el){el.classList.add('invalid-field');el.focus()}return}
   const rg=rgById(get('rg'))||dfRgList()[0]||{id:'RG-1001',name:'弹性扩展资源组',gpuType:'昇腾 910B-3',cpuTotal:64,cpuUsed:0,memTotal:512,memUsed:0};
   const serviceType='模型部署服务';
@@ -4639,7 +4704,7 @@ function submitForm(form,submitter){const data=new FormData(form);if(form.id==='
   const rows=sel=>[...form.querySelectorAll(sel)].map(x=>Object.fromEntries([...x.querySelectorAll('input,select')].filter(i=>i.name).map(i=>[i.name,i.value.trim()])));
   let id='S-'+Date.now().toString().slice(-5);
   if(currentRoute.modern&&service(id))id='S-'+Date.now();
-  const svc={id,name,serial,inferName:{serial,applyName,appSystem,custom:customName},model:get('model')||get('modelTarget')||picked.id,owner:db.unit,env:'生产',status:'启动中',endpoint:'/api/v1/'+id.toLowerCase(),instances,created:new Date().toISOString().slice(0,10),rg:rg.id,
+  const svc={id,name,inferName:{applyName,appSystem,custom:customName},model:get('model')||get('modelTarget')||picked.id,owner:db.unit,env:'生产',status:'启动中',endpoint:'/api/v1/'+id.toLowerCase(),instances,created:new Date().toISOString().slice(0,10),rg:rg.id,
     config:{serviceType,image:get('image'),imageName:get('imageName'),imageVersion:get('imageVersion')||'',
       frameworkType:get('frameworkType')||'自定义镜像',framework:get('imageName')||'自定义镜像',
       modelMode:'模型选择',modelTarget:get('modelTarget')||picked.id,mountPath,mountPerm:get('mountPerm'),
@@ -5467,9 +5532,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-platform-a
 document.addEventListener('submit',e=>{if(e.target.id!=='platformAccountForm')return;e.preventDefault();if(role!=='sys'){toast('仅系统管理员可维护平台角色账号');return}const d=new FormData(e.target),roleName=String(d.get('role')||''),account=String(d.get('account')||'');if(!roleName||!account){toast('请选择平台角色与账号');return}const acc=(db.idpAccounts||[]).find(x=>x.account===account);db.platformAccounts=db.platformAccounts||[];const other=db.platformAccounts.find(x=>x.account===account&&x.role!==roleName);if(other){toast(`管理角色互斥：该账号已配置为「${other.role}」，不能兼任「${roleName}」`);return}if(db.platformAccounts.some(x=>x.account===account&&x.role===roleName)){toast('该账号已配置为该平台角色');return}db.adminRequests=db.adminRequests||[];if(db.adminRequests.some(r=>r.kind==='平台角色账号添加'&&r.status==='待复核'&&r.payload?.platformAccount?.account===account&&r.payload.platformAccount.role===roleName)){toast('该账号的平台角色添加申请已提交，等待授权管理员审核');return}db.adminRequests.unshift({id:'ADM-'+String(Date.now()).slice(-5),kind:'平台角色账号添加',summary:`${roleName} / ${acc?.name||account}（${account}）`,requester:roles[role]||'系统管理员',requestRole:role,approver:'security',status:'待复核',created:new Date().toLocaleString('zh-CN',{hour12:false}),payload:{platformAccount:{role:roleName,name:acc?.name||account,account,status:'启用'}}});addLog('提交平台角色账号添加申请',`${roleName} / ${acc?.name||account}（${account}）`);saveDB();closeModal();render();toast('已提交授权管理员审核');});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dict-action]');if(!b)return;const act=b.dataset.dictAction;if(act==='add'||act==='edit'){if(role!=='sys'){toast('仅系统管理员可维护字典');return}const idx=act==='edit'?Number(b.dataset.index):-1,it=idx>=0?(db.appSystems||[])[idx]:null;openModal(it?'编辑应用系统名称':'新增应用系统名称',`<form id="dictForm" data-index="${idx}"><div class="form-grid"><div class="field"><label>应用系统名称 <em>*</em></label><input class="input" name="name" required maxlength="20" value="${esc(it?.name||'')}" placeholder="例如：立法、信访、预算"></div><div class="field"><label>状态</label><select class="select" name="status"><option ${(!it||(it.status||'启用')==='启用')?'selected':''}>启用</option><option ${it?.status==='停用'?'selected':''}>停用</option></select></div><div class="field full"><label>备注</label><input class="input" name="note" maxlength="60" value="${esc(it?.note||'')}" placeholder="选填，说明该应用系统的用途"></div></div><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);return}if(act==='toggle'){if(role!=='sys'){toast('仅系统管理员可维护字典');return}const it=(db.appSystems||[])[Number(b.dataset.index)];if(!it)return;it.status=(it.status||'启用')==='启用'?'停用':'启用';it.updated=new Date().toLocaleString('zh-CN',{hour12:false});addLog('变更应用系统名称状态',`${it.name} / ${it.status}`);saveDB();render();toast('字典状态已更新');return}if(act==='delete'){if(role!=='sys'){toast('仅系统管理员可维护字典');return}const idx=Number(b.dataset.index),it=(db.appSystems||[])[idx];if(!it)return;openModal('删除应用系统名称',`<p>确认删除「${esc(it.name)}」吗？删除后新建部署时不可再选择该应用系统名称，历史服务不受影响。</p><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button class="btn danger" data-dict-action="confirm-delete" data-index="${idx}">确认删除</button></div>`);return}if(act==='confirm-delete'){if(role!=='sys'){toast('仅系统管理员可维护字典');return}const idx=Number(b.dataset.index),it=(db.appSystems||[])[idx];if(!it)return;db.appSystems.splice(idx,1);addLog('删除应用系统名称',it.name);saveDB();closeModal();render();toast('字典项已删除');return}});
 document.addEventListener('submit',e=>{if(e.target.id!=='dictForm')return;e.preventDefault();if(role!=='sys'){toast('仅系统管理员可维护字典');return}const d=new FormData(e.target),name=String(d.get('name')||'').trim(),status=String(d.get('status')||'启用'),note=String(d.get('note')||'').trim(),idx=Number(e.target.dataset.index);if(!name){toast('请输入应用系统名称');return}if(name.length>20){toast('应用系统名称不能超过 20 个字');return}db.appSystems=db.appSystems||[];if(db.appSystems.some((x,i)=>x.name===name&&i!==idx)){toast('该应用系统名称已存在');return}const now=new Date().toLocaleString('zh-CN',{hour12:false});if(idx>=0&&db.appSystems[idx]){Object.assign(db.appSystems[idx],{name,status,note,updated:now});addLog('编辑应用系统名称',name)}else{const maxCode=db.appSystems.reduce((n,x)=>Math.max(n,Number(String(x.code||'').replace(/\D/g,''))||0),0);db.appSystems.push({code:'AS-'+String(maxCode+1).padStart(3,'0'),name,status,note,updated:now});addLog('新增应用系统名称',name)}saveDB();closeModal();render();toast('应用系统名称已保存');});
-document.addEventListener('submit',e=>{if(e.target.id!=='inferNameForm')return;e.preventDefault();if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}const s=service(e.target.dataset.id);if(!s)return;const d=new FormData(e.target),get=k=>String(d.get(k)||'').trim(),applyName=get('applyName'),appSystem=get('appSystem'),custom=get('customName');if(!applyName){toast('请输入申请名称');return}if(!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,40}$/.test(applyName)){toast('申请名称仅支持中英文、数字、空格、下划线、中划线和小数点，40 字以内');return}if(!appSystem){toast('请选择应用系统名称');return}if(custom&&!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,20}$/.test(custom)){toast('自定义仅支持中英文、数字、空格、下划线、中划线和小数点，20 字以内');return}const serial=s.serial||s.inferName?.serial||nextDeploySerial(),full=composeInferName({serial,applyName,appSystem,custom});if(full.length>80){toast('推理服务名称总长度不能超过 80 个字符');return}if(full!==s.name&&inferNameExists(full)){toast('推理服务名称已存在，请修改自定义后缀');return}s.serial=serial;s.inferName={serial,applyName,appSystem,custom};s.name=full;s.updated=new Date().toISOString().slice(0,10);addLog('修改推理服务名称',full);saveDB();closeModal();render();toast('推理服务名称已修改');});
-document.addEventListener('input',e=>{if(e.target.id==='deployCustomName'){if(e.target.value.startsWith('-'))e.target.value=e.target.value.replace(/^-+/,'');e.target.classList.remove('invalid-field');deploySyncInferName()}if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({serial:service(currentRoute.id)?.serial||service(currentRoute.id)?.inferName?.serial||'',applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
-document.addEventListener('change',e=>{if(e.target.id==='deployAppSystem')deploySyncInferName();if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({serial:service(currentRoute.id)?.serial||service(currentRoute.id)?.inferName?.serial||'',applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
+document.addEventListener('submit',e=>{if(e.target.id!=='inferNameForm')return;e.preventDefault();if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}const s=service(e.target.dataset.id);if(!s)return;const d=new FormData(e.target),get=k=>String(d.get(k)||'').trim(),applyName=get('applyName'),appSystem=get('appSystem'),custom=get('customName');if(!applyName){toast('请输入申请名称');return}if(!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,40}$/.test(applyName)){toast('申请名称仅支持中英文、数字、空格、下划线、中划线和小数点，40 字以内');return}if(!appSystem){toast('请选择应用系统名称');return}if(custom&&!/^[A-Za-z0-9_\-\u4e00-\u9fff .]{1,20}$/.test(custom)){toast('自定义仅支持中英文、数字、空格、下划线、中划线和小数点，20 字以内');return}const full=composeInferName({applyName,appSystem,custom});if(full.length>80){toast('推理服务名称总长度不能超过 80 个字符');return}if(full!==s.name&&inferNameExists(full)){toast('推理服务名称已存在，请修改自定义后缀');return}s.inferName={...s.inferName,applyName,appSystem,custom};s.name=full;s.updated=new Date().toISOString().slice(0,10);addLog('修改推理服务名称',full);saveDB();closeModal();render();toast('推理服务名称已修改');});
+document.addEventListener('input',e=>{if(e.target.id==='deployCustomName'){if(e.target.value.startsWith('-'))e.target.value=e.target.value.replace(/^-+/,'');e.target.classList.remove('invalid-field');deploySyncInferName()}if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
+document.addEventListener('change',e=>{if(e.target.id==='deployAppSystem')deploySyncInferName();if(e.target.closest&&e.target.closest('#inferNameForm')){const p=document.querySelector('#inferNamePreview');if(p){const g=n=>String(document.querySelector(`#inferNameForm [name="${n}"]`)?.value||'').trim();p.textContent=composeInferName({applyName:g('applyName'),appSystem:g('appSystem'),custom:g('customName')})||'—'}}});
 function render(){currentRoute=parseRoute();if(!can(currentRoute.page)||(role==='vendor'&&currentRoute.page==='service'&&!visibleItems([service(currentRoute.id)].filter(Boolean),'部署服务').length)){currentRoute={page:'dashboard',id:null};history.replaceState(null,'','#/dashboard')}renderNav();document.querySelector('#breadcrumb').textContent=currentRoute.page==='dashboard'?(role==='sys'?'系统管理首页':role==='security'?'授权管理首页':role==='audit'?'安全审计工作台':'首页'):(labels[currentRoute.page]||'工作台');const roleSelect=document.querySelector('#roleSelect');if(roleSelect)roleSelect.value=role==='vendor'?({A厂商:'vendor-a',B厂商:'vendor-b',C厂商:'vendor-c'}[db.unit]||'vendor-a'):role;document.querySelector('#roleName').textContent=role==='vendor'?db.unit+'用户':roles[role];document.querySelector('#roleSelect').dataset.currentRole=role;document.querySelector('#avatar').textContent=roleAvatars[role];document.querySelector('#orgChip').textContent=role==='vendor'?db.unit:'平台管理';const p=currentRoute.page;const _tm=document.querySelector('#tuningMenuToggle');if(_tm)_tm.style.display=role==='vendor'?'':'none';let html='';if(currentRoute.statsV3)html=usageView.page();else if(currentRoute.accessV3)html=appView.page();else switch(p){case'external-grants':html=externalGrantsPage();break;case'external-catalog':html=externalCatalog.page();break;case'access-requests':html=accessRequestsPage();break;case'dashboard':html=dashboard();break;case'models':html=modelsPage();break;case'model':html=modelDetail(currentRoute.id);break;case'experience':html=experiencePage(currentRoute.id);break;case'exp-config':html=expConfigPage(currentRoute.id);break;case'lineage':html=lineagePage(currentRoute.id);break;case'datasets':html=datasetsPage();break;case'upload':html=uploadPage(currentRoute.id);break;case'approvals':html=approvalsPage();break;case'review':{const m=model(currentRoute.id),stage={sys:'系统管理员审核中',security:'授权审批中'}[role];html=!m?head('申请不存在',''):!stage?head('无权查看','当前角色没有模型上架审核权限。')+btn('返回首页','route-dashboard','soft'):m.status!==stage?head('当前申请不在你的处理环节',esc(m.name)+' · 当前状态：'+m.status)+'<div class="banner">该申请还未流转到你的处理环节，请在「审核管理」中查看进度。</div>'+btn('返回审核管理','route-approvals','soft'):reviewPage(m);break}case'review-detail':html=reviewDetailPage(model(currentRoute.id));break;case'tasks':html=tasksPage();break;case'dev-env':case'incremental':case'supervised':case'preference':case'distillation':case'compression':case'evaluation':html=tuningPage(p);break;case'train-jobs':html=tasksPage();break;case'task-new':html=taskForm();break;case'task':html=taskDetail(currentRoute.id);break;case'deployments':html=deploymentsPage();break;case'service':html=serviceDetailPage(currentRoute.id);break;case'deploy-new':html=deployForm();break;case'apps':html=appsPage();break;case'app-new':html=appForm();break;case'app':html=appDetail(currentRoute.id);break;case'stats':html=statsPage();break;break;case'vendors':html=vendorAdminPage();break;case'physical-hosts':html=physicalHostsPage();break;case'dicts':html=dictsPage();break;case'eval-center':html=evalCenterPage();break;case'model-eval':html=modelEvalPage(currentRoute.id);break;case'rg-new':html=rgNewPage();break;case'alert':html=alertDetailPage(currentRoute.id);break;case'alert-rule-new':html=alertRulePage(null);break;case'alert-rule-edit':html=alertRulePage(currentRoute.id);break;case'alert-rule':html=alertRuleDetailPage(currentRoute.id);break;case'resource-groups':html=resourceGroupsPage();break;case'resource-group':html=resourceGroupDetail(currentRoute.id);break;case'alerts':html=alertsPage();break;case'audit':html=auditPage();break;case'assets':html=assetsPage(currentRoute.id);break;default:html=notFoundPage()}const app=document.querySelector('#app')
 app.innerHTML=currentRoute.accessV3?`<div class="dp-view dp-v3 av-view">${html}</div>`:currentRoute.modern?`<div class="dp-view dp-${p} dp-${currentRoute.variant}">${html}</div>`:html
 if(p==='upload'&&currentRoute.id)prefillModelWizard(currentRoute.id);if(p==='deploy-new'&&!currentRoute.modern){setupInferNameField();deploySyncInferName()}
@@ -6159,7 +6224,7 @@ document.addEventListener('click',e=>{const tab=e.target.closest('[data-service-
     }
     deployView.record(s,'调整期望实例数至 '+count)
   }
-  s.instances=count;addLog('调整服务实例数',s.name+' → '+count);saveDB();closeModal();render();toast(s.status==='更新中'?'正在调整实例数':'实例数已调整');return}if(op.dataset.serviceAction==='switch'){openModal('切换服务版本',`<div class="callout">服务：${s.name}<br>当前模型版本：${model(s.model)?.version}</div><div class="field" style="margin-top:12px"><label>选择已上架模型版本</label><select id="switchModel" class="select">${own(db.models).filter(m=>m.status==='已上架').map(m=>`<option value="${m.id}">${m.name} ${m.version}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-version">切换版本</button></div>`);return}if(op.dataset.serviceAction==='save-version'){s.model=document.querySelector('#switchModel').value;addLog('切换服务模型版本',s.name+' → '+model(s.model)?.version);saveDB();closeModal();render();toast('服务模型版本已切换');return}if(op.dataset.serviceAction==='edit-infer-name'){if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}openInferNameModal(s);return}if(op.dataset.serviceAction==='edit'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看和关联');return}const c=s.config||{};openModal('编辑服务',`<form id="serviceEditForm" data-id="${s.id}"><label class="field"><span>推理服务名称</span><input class="input" name="name" readonly value="${esc(s.name)}"><small class="field-help">推理服务名称由「系统部署流水号 + 申请名称 + 应用系统名称 + 自定义」组成，如需调整请联系管理员在服务详情中修改。</small></label><label class="field" style="margin-top:12px"><span>请求限流</span><select class="select" name="rateLimit"><option ${c.rateLimit==='不限流'?'selected':''}>不限流</option><option ${c.rateLimit==='单实例 QPS'?'selected':''}>单实例 QPS</option><option ${c.rateLimit==='单副本并发'?'selected':''}>单副本并发</option></select></label><label class="field" style="margin-top:12px"><span>业务类型</span><input class="input" name="businessType" value="${esc(c.businessType||'其他/其他')}"></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);return}});
+  s.instances=count;addLog('调整服务实例数',s.name+' → '+count);saveDB();closeModal();render();toast(s.status==='更新中'?'正在调整实例数':'实例数已调整');return}if(op.dataset.serviceAction==='switch'){openModal('切换服务版本',`<div class="callout">服务：${s.name}<br>当前模型版本：${model(s.model)?.version}</div><div class="field" style="margin-top:12px"><label>选择已上架模型版本</label><select id="switchModel" class="select">${own(db.models).filter(m=>m.status==='已上架').map(m=>`<option value="${m.id}">${m.name} ${m.version}</option>`).join('')}</select></div><div class="toolbar-end"><button class="btn primary" data-service-action="save-version">切换版本</button></div>`);return}if(op.dataset.serviceAction==='save-version'){s.model=document.querySelector('#switchModel').value;addLog('切换服务模型版本',s.name+' → '+model(s.model)?.version);saveDB();closeModal();render();toast('服务模型版本已切换');return}if(op.dataset.serviceAction==='edit-infer-name'){if(!['sys','security'].includes(role)){toast('仅系统管理员与授权管理员可修改推理服务名称');return}openInferNameModal(s);return}if(op.dataset.serviceAction==='edit'){if(!(role==='vendor'&&s?.owner===db.unit)){toast('共享服务仅允许查看和关联');return}const c=s.config||{};openModal('编辑服务',`<form id="serviceEditForm" data-id="${s.id}"><label class="field"><span>推理服务名称</span><input class="input" name="name" readonly value="${esc(s.name)}"><small class="field-help">推理服务名称由「申请名称 + 应用系统名称 + 自定义」组成，如需调整请联系管理员在服务详情中修改。</small></label><label class="field" style="margin-top:12px"><span>请求限流</span><select class="select" name="rateLimit"><option ${c.rateLimit==='不限流'?'selected':''}>不限流</option><option ${c.rateLimit==='单实例 QPS'?'selected':''}>单实例 QPS</option><option ${c.rateLimit==='单副本并发'?'selected':''}>单副本并发</option></select></label><label class="field" style="margin-top:12px"><span>业务类型</span><input class="input" name="businessType" value="${esc(c.businessType||'其他/其他')}"></label><div class="toolbar-end"><button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary">保存</button></div></form>`);return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="lineage"]');if(b)go('lineage/'+b.dataset.id)});
 
 /* ===================== 资源组管理（系统管理员） ===================== */
@@ -6700,7 +6765,7 @@ const FEATURE_HELP={
   '模型网络':'模型使用的骨干网络结构，如 Qwen、ChatGLM、Baichuan 等；没有可选时选“其他”手输。',
   '模型框架':'模型训练/推理使用的国产深度学习框架，如 MindSpore；没有可选时选“其他”手输。',
   '参数量':'模型参数规模，如 7B、72B、671B（MoE），用于评估资源需求。',
-  '应用软件名称':'模型面向的应用系统名称，从平台维护的应用系统名称字典中选择；不在列表中时选「其他」手动录入。部署服务名称会自动拼装流水号、模型名称与应用软件名称。',
+  '应用软件名称':'模型面向的应用系统名称，从平台维护的应用系统名称字典中选择；不在列表中时选「其他」手动录入。部署服务名称会自动拼装模型名称与应用软件名称。',
   '预估算力卡类型':'模型部署预计使用的加速卡型号，客户侧为昇腾 910B-3 或 Atlas 300I DUO；在「镜像选择」步骤填写实际部署规格。',
   '预估算力卡数量':'模型部署预计占用的算力卡总数，按「镜像选择」步骤填写的实际部署规格统计。',
   '模型用途描述':'说明模型解决的问题、适用场景和使用限制，便于审核与业务方选型。',
@@ -6713,8 +6778,7 @@ const FEATURE_HELP={
   '模型评测报告':'第三方测试中心出具的模型性能、安全、偏见与鲁棒性评测报告。',
   '部门领导签字的《模型引入申请单》':'模型引入审批单，需部门领导签字；本原型中为选填材料。',
   '服务名称':'部署服务的调用名称，按推理服务名称规范化规则组成。',
-  '推理服务名称':'由「系统部署流水号 + 模型名称 + 应用软件名称 + 自定义」组成，前三段由平台自动拼装，仅填写自定义后缀，且全平台唯一；管理员可在服务详情中修改。',
-  '系统部署流水号':'平台自动生成的系统部署流水号，用于唯一标识本次模型部署，不可修改。',
+  '推理服务名称':'模型名称和应用软件名称自动带入，可追加自定义后缀。完整名称须全平台唯一。',
   '申请名称':'本次模型部署对应的申请名称，默认取所部署的模型名称，可修改。',
   '应用系统名称':'使用该推理服务的业务应用系统名称，来源于「字典管理」中的应用系统名称字典（如立法、信访、预算）。',
   '自定义':'推理服务名称的自定义后缀，用于区分环境或业务场景，选填。',

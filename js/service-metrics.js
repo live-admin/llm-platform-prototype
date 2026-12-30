@@ -49,7 +49,7 @@ const serviceMetrics=(()=>{
   function chart(title,help,unit,labels,body,total){
     const key=labels.map((text,i)=>`<span style="--sm-color:${colors[i]}">${text}</span>`).join('')
     return `<section class="sm-chart"><header><h3>${title} <abbr title="${help}">?</abbr></h3>
-      <div class="sm-legend">${total==null?key:'总共 '+fmt(total)+' 次'}</div></header>
+      <div class="sm-legend">${key}${total==null?'':'总共 '+fmt(total)+' 次'}</div></header>
       <div class="sm-unit">${unit}</div>${body||'<div class="sm-empty">暂无监控数据</div>'}</section>`
   }
   function graph(points,start,end,labels,mode){
@@ -80,13 +80,33 @@ const serviceMetrics=(()=>{
       <div class="sm-ticks ${bars?'sm-bars':''}">${ticks.map(t=>`<span>${t}</span>`).join('')}</div></div>`
   }
 
+  // 调用渠道仅筛选服务调用明细，其他调用指标始终使用全服务的请求。
+  function channelChart(rows,channel,start,end){
+    const labels=[],counts=new Map(),choice=channel?.selectedIndex||0
+    let total=0
+    for(const r of rows){
+      const debug=r.channel==='体验调试',id=usageView.appOf(r)
+      if((choice===1&&!debug)||(choice===2&&debug)||(choice>2&&id!==channel.value))continue
+      const label=debug?'体验调试':choice>2?esc(channel.selectedOptions[0].text):'AppCode'
+      if(!labels.includes(label))labels.push(label)
+      const at=Math.floor(r.at/60000)*60000
+      if(!counts.has(at))counts.set(at,new Map())
+      const group=counts.get(at)
+      group.set(label,(group.get(label)||0)+1)
+      total++
+    }
+    const points=Array.from(counts,([at,group])=>[Math.max(at,start),labels.map(key=>group.get(key)||0)])
+    return chart('服务调用明细','所选时间范围内各调用渠道的响应次数。','服务调用量（次）',labels,graph(points,start,end,labels),total)
+  }
   function mount(s,root,signal){
     const box=root.querySelector('.sm-filters')
     if(!box)return
     const grid=root.querySelector('.sm-charts')
     const [range,dimension,channel,instance,card]=box.querySelectorAll('select')
     const [from,to]=box.querySelectorAll('input')
-    const cpu=rgById(s.rg)?.type==='CPU'||s.config?.gpuType==='CPU'
+    const group=rgById(s.rg)
+    const cpu=group?.type==='CPU'||s.config?.gpuType==='CPU'
+    const chip=/昇腾|Ascend|NPU/i.test(s.config?.gpuType||group?.gpuType)?'NPU':'GPU'
     const history=usageView.activities().get(s.id)||[]
     const instances=deployView.instances(s)
     for(const row of instances)instance.add(new Option(row.name,row.name))
@@ -97,14 +117,16 @@ const serviceMetrics=(()=>{
     }
     const picks=deployView.setupPickers(root,box,signal)
     picks.scan(box)
+    let now=Date.now()
     function refresh(event){
-      const now=Date.now(),byInstance=dimension.value==='按实例',custom=range.value==='自定义'
+      if(event?.target===range)now=Date.now()
+      const byInstance=dimension.value==='按实例',custom=range.value==='自定义'
       channel.parentElement.hidden=byInstance
       instance.parentElement.hidden=!byInstance
       card.parentElement.hidden=!byInstance||cpu
       if(!event||event.target===instance){
         const selected=instance.selectedIndex?[instances[instance.selectedIndex-1]]:instances
-        const cards=new Set(selected.flatMap(row=>row.gpu?String(row.gpu).split(','):[]))
+        const cards=new Set(selected.flatMap(row=>row.gpu?String(row.gpu).split(',').map(x=>x.trim()).filter(Boolean):[]))
         card.options.length=1
         for(const name of cards)card.add(new Option(name,name))
         card.disabled=!cards.size
@@ -123,9 +145,7 @@ const serviceMetrics=(()=>{
         return
       }
       const records=event?usageView.activities(now).get(s.id)||[]:history
-      const rows=records.filter(r=>r.at>=start&&r.at<=end&&usageView.called(r)&&
-        (byInstance||!channel.selectedIndex||(channel.selectedIndex===1?r.channel==='体验调试':
-          channel.selectedIndex===2?r.channel==='全部 AppCode'||usageView.appOf(r):usageView.appOf(r)===channel.value)))
+      const rows=records.filter(r=>r.at>=start&&r.at<=end&&usageView.called(r))
       const {totals,volume,qps,rt}=summarize(rows,end)
       const changes=records.filter(r=>r.action&&Number.isFinite(r.count)&&r.at<=end)
       const prior=changes.filter(r=>r.at<=start).at(-1)
@@ -147,16 +167,17 @@ const serviceMetrics=(()=>{
       }
       const panels=[
         chart('运行实例数','表示服务在该时间点的实例数。','运行实例数（个）',[],graph(points,start,end,['运行实例数'],'step')),
+        chart('服务响应情况','选定时间范围内接收的响应总数。','服务调用量（次）',[],graph(rows.length?codes.map((code,i)=>[code,[totals[i]]]):[],start,end,[],'bars'),rows.length),
+        channelChart(rows,byInstance?null:channel,start,end),
         line('服务调用量','每 15 秒统计一次，按状态码分组。','调用量（次）',[...codes,'总调用量'],volume),
         line('QPS情况','最近 60 秒每秒处理的请求数，过滤 401、403、404、429。','QPS（次/秒）',codes,qps,'qps'),
-        chart('服务响应情况','选定时间范围内接收的响应总数。','服务调用量（次）',[],graph(rows.length?codes.map((code,i)=>[code,[totals[i]]]):[],start,end,[],'bars'),rows.length),
         resource('network','网络流量','服务处理请求的网络流入和流出情况。','网络流量（Mbps）',['入站','出站']),
         line('RT响应时间','服务响应请求的时间。','响应时间（ms）',['平均值','TP10','TP20','TP50','TP90'],rt),
         resource('cpu','CPU使用情况','服务在该时间点的 CPU 平均使用量。','CPU 核数（核）',['使用量','使用率'],'dual'),
         resource('memory','内存使用情况','服务在该时间点的内存平均使用率。','内存（GB）',['使用量','使用率'],'dual')
       ]
       if(!cpu)for(const [key,metric,unit] of [['gpu','平均使用率','%'],['vram','显存平均使用量','GB'],['ratio','显存平均使用率','%']]){
-        panels.push(resource(key,'GPU'+metric,'服务在该时间点加速卡的'+metric+'。',metric+'（'+unit+'）',[metric]))
+        panels.push(resource(key,chip+metric,'服务在该时间点加速卡的'+metric+'。',metric+'（'+unit+'）',[metric]))
       }
       grid.innerHTML=panels.join('')
     }
