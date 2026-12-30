@@ -300,10 +300,8 @@ const seed={
  "deployments": [
   {
    "id": "S-2001",
-   "name": "S20261208-001-DeepSeek-V4-Pro-0813-信访-生产",
-   "serial": "S20261208-001",
+   "name": "DeepSeek-V4-Pro-0813-信访-生产",
    "inferName": {
-    "serial": "S20261208-001",
     "applyName": "DeepSeek-V4-Pro-0813",
     "appSystem": "信访",
     "custom": "生产"
@@ -336,10 +334,8 @@ const seed={
   },
   {
    "id": "S-2002",
-   "name": "S20261212-001-Qwen3.8-27B-Distill-7B-立法-生产",
-   "serial": "S20261212-001",
+   "name": "Qwen3.8-27B-Distill-7B-立法-生产",
    "inferName": {
-    "serial": "S20261212-001",
     "applyName": "Qwen3.8-27B-Distill-7B",
     "appSystem": "立法",
     "custom": "生产"
@@ -1296,7 +1292,23 @@ if(!restored.models.some(m=>m.id==='M-1006')){
     restored.models.push(v);
   }
 }
-for(const d of restored.deployments||[]){if(d.name==='星河客服服务')d.name='A厂商客服服务';d.config=d.config||{};const defaults=d.id==='S-2001'?{accessName:'xzm',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:'service-b52ec965ecd14f20844ca4f87f35905f:8000/v1/chat/completions',externalAddress:'https://ai-llm.crec.cn/kunlun/ingress/api/68b329/6d939acb63f04c8b815c4c1db274c34e/ai-9bb68fc4de04446383036fd06ad46e9b/service-b52ec965ecd14f20844ca4f87f35905f/v1/chat/completions',protocol:'TCP',accessType:'HTTP',auth:'关闭'}:{accessName:'inference',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:`service-${String(d.id).toLowerCase()}:8000/v1/chat/completions`,externalAddress:d.endpoint||'—',protocol:'TCP',accessType:'HTTP',auth:'关闭'};for(const [key,value] of Object.entries(defaults))if(d.config[key]===undefined||d.config[key]==='')d.config[key]=value;}restored.vendorRoles=(restored.vendorRoles||[]).filter(r=>r.role!=='厂商管理员');(restored.vendors||[]).forEach(v=>(v.accounts||[]).forEach(a=>{if(a.role==='厂商管理员')a.role='厂商普通用户'}));const legacyRoles=['厂商管理员','领导查看','领导查看 / 审批'];for(const r of restored.adminRequests||[]){if(['tech','leader'].includes(r.requestRole)){r.requestRole='sys';r.requester='系统管理员'}if(legacyRoles.includes(r.requester))r.requester='系统管理员'}for(const l of restored.logs||[]){if(legacyRoles.includes(l.actorRole))l.actorRole='系统管理员';if(legacyRoles.includes(l.actor))l.actor='系统管理员'}const specDefaults={'M-1001':{paramSize:'671B（MoE）',cardType:'昇腾 910B-3',fixedCards:30,dynamicCards:16},'M-1002':{paramSize:'14B',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:8},'M-1003':{paramSize:'32B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:6},'M-1004':{paramSize:'7B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:4},'M-1005':{paramSize:'70B',cardType:'昇腾 910B-3',fixedCards:12,dynamicCards:8}};for(const m of restored.models||[]){const sd=specDefaults[m.id]||{paramSize:'—',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:0};if(m.paramSize===undefined)m.paramSize=sd.paramSize;if(m.cardType===undefined)m.cardType=sd.cardType;if(m.fixedCards===undefined)m.fixedCards=sd.fixedCards;if(m.dynamicCards===undefined)m.dynamicCards=sd.dynamicCards;if(m.estCompute===undefined)m.estCompute=m.cardType+' · '+((Number(m.fixedCards)||0)+(Number(m.dynamicCards)||0))+' 卡';if(m.opsConfigured===undefined)m.opsConfigured=(m.status==='已上架');if(m.evaluation===undefined)m.evaluation={status:(m.status==='已上架'||m.status==='待部署'||(restored.deployments||[]).some(d=>d.model===m.id))?'待评估':'未开始',items:{},conclusion:'',opinion:'',evaluator:'',evaluatedAt:'',reportNo:'',detection:{status:'未检测',at:'',items:[],conclusion:''}};if(m.evaluation.detection===undefined)m.evaluation.detection={status:'未检测',at:'',items:[],conclusion:''}}restored.physicalHosts=restored.physicalHosts||clone(seed.physicalHosts);restored.cardAllocations=restored.cardAllocations||clone(seed.cardAllocations);restored.appSystems=restored.appSystems||clone(seed.appSystems);restored.platformAccounts=restored.platformAccounts||clone(seed.platformAccounts);for(const d of restored.deployments||[]){if(!d.serial||!d.inferName){const created=String(d.created||'2026-12-08').replace(/[^0-9]/g,'')||'20261208';d.serial=d.serial||('S'+created+'-001');const mm=(restored.models||[]).find(x=>x.id===d.model);d.inferName=d.inferName||{serial:d.serial,applyName:mm?.name||d.name||'推理服务',appSystem:'',custom:''};}}if(!restored.alertSeedRev||restored.alertSeedRev<2){restored.alerts=clone(seed.alerts);restored.alertRules=clone(seed.alertRules);restored.alertSeedRev=2;}
+for(const d of restored.deployments||[]){if(d.name==='星河客服服务')d.name='A厂商客服服务';d.config=d.config||{};const defaults=d.id==='S-2001'?{accessName:'xzm',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:'service-b52ec965ecd14f20844ca4f87f35905f:8000/v1/chat/completions',externalAddress:'https://ai-llm.crec.cn/kunlun/ingress/api/68b329/6d939acb63f04c8b815c4c1db274c34e/ai-9bb68fc4de04446383036fd06ad46e9b/service-b52ec965ecd14f20844ca4f87f35905f/v1/chat/completions',protocol:'TCP',accessType:'HTTP',auth:'关闭'}:{accessName:'inference',containerPort:8000,exposePort:8000,containerAddress:'127.0.0.1:8000/v1/chat/completions',internalAddress:`service-${String(d.id).toLowerCase()}:8000/v1/chat/completions`,externalAddress:d.endpoint||'—',protocol:'TCP',accessType:'HTTP',auth:'关闭'};for(const [key,value] of Object.entries(defaults))if(d.config[key]===undefined||d.config[key]==='')d.config[key]=value;}restored.vendorRoles=(restored.vendorRoles||[]).filter(r=>r.role!=='厂商管理员');(restored.vendors||[]).forEach(v=>(v.accounts||[]).forEach(a=>{if(a.role==='厂商管理员')a.role='厂商普通用户'}));const legacyRoles=['厂商管理员','领导查看','领导查看 / 审批'];for(const r of restored.adminRequests||[]){if(['tech','leader'].includes(r.requestRole)){r.requestRole='sys';r.requester='系统管理员'}if(legacyRoles.includes(r.requester))r.requester='系统管理员'}for(const l of restored.logs||[]){if(legacyRoles.includes(l.actorRole))l.actorRole='系统管理员';if(legacyRoles.includes(l.actor))l.actor='系统管理员'}const specDefaults={'M-1001':{paramSize:'671B（MoE）',cardType:'昇腾 910B-3',fixedCards:30,dynamicCards:16},'M-1002':{paramSize:'14B',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:8},'M-1003':{paramSize:'32B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:6},'M-1004':{paramSize:'7B',cardType:'Atlas 300I DUO',fixedCards:0,dynamicCards:4},'M-1005':{paramSize:'70B',cardType:'昇腾 910B-3',fixedCards:12,dynamicCards:8}};for(const m of restored.models||[]){const sd=specDefaults[m.id]||{paramSize:'—',cardType:'昇腾 910B-3',fixedCards:0,dynamicCards:0};if(m.paramSize===undefined)m.paramSize=sd.paramSize;if(m.cardType===undefined)m.cardType=sd.cardType;if(m.fixedCards===undefined)m.fixedCards=sd.fixedCards;if(m.dynamicCards===undefined)m.dynamicCards=sd.dynamicCards;if(m.estCompute===undefined)m.estCompute=m.cardType+' · '+((Number(m.fixedCards)||0)+(Number(m.dynamicCards)||0))+' 卡';if(m.opsConfigured===undefined)m.opsConfigured=(m.status==='已上架');if(m.evaluation===undefined)m.evaluation={status:(m.status==='已上架'||m.status==='待部署'||(restored.deployments||[]).some(d=>d.model===m.id))?'待评估':'未开始',items:{},conclusion:'',opinion:'',evaluator:'',evaluatedAt:'',reportNo:'',detection:{status:'未检测',at:'',items:[],conclusion:''}};if(m.evaluation.detection===undefined)m.evaluation.detection={status:'未检测',at:'',items:[],conclusion:''}}restored.physicalHosts=restored.physicalHosts||clone(seed.physicalHosts);restored.cardAllocations=restored.cardAllocations||clone(seed.cardAllocations);restored.appSystems=restored.appSystems||clone(seed.appSystems);restored.platformAccounts=restored.platformAccounts||clone(seed.platformAccounts);
+// 仅清理旧原型自动拼入名称的前缀，保留服务 ID 和应用关联，避免覆盖同名服务。
+const serviceNames=new Set(restored.deployments.map(d=>d.name))
+for(const d of restored.deployments){
+  const prefix=d.serial||d.inferName?.serial
+  if(prefix&&d.name?.startsWith(prefix+'-')){
+    const name=d.name.slice(prefix.length+1)
+    if(name&&!serviceNames.has(name)){
+      d.name=name
+      serviceNames.add(name)
+    }
+  }
+  delete d.serial
+  if(d.inferName)delete d.inferName.serial
+  else d.inferName={applyName:restored.models.find(m=>m.id===d.model)?.name||d.name||'推理服务',appSystem:'',custom:''}
+}
+if(!restored.alertSeedRev||restored.alertSeedRev<2){restored.alerts=clone(seed.alerts);restored.alertRules=clone(seed.alertRules);restored.alertSeedRev=2;}
 return restored}catch(e){return JSON.parse(JSON.stringify(seed))}}
 // 仅首次载入时补齐四种接入示例，保留已有应用和后续编辑、删除结果。
 function addAccessExamples(store){

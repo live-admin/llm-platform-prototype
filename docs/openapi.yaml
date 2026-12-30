@@ -1,0 +1,383 @@
+openapi: 3.1.0
+info:
+  title: RD 外部模型接入
+  version: 0.1.0
+  description: 对接评审稿。地址和示例均为占位。申请单只传递需求与人工反馈，实际权限以已生效的应用配置为准。
+servers:
+  - url: https://gateway.example.invalid/api/v1
+security:
+  - systemToken: []
+paths:
+  /model-services:
+    get:
+      operationId: listModelServices
+      summary: 获取对外可见的模型服务完整快照
+      description: 需要 catalog.read。各已登记系统读取同一目录。只返回公开字段。
+      responses:
+        '200':
+          description: 成功，空数组表示当前目录为空
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Catalog'}
+              example:
+                snapshotAt: '2027-01-06T09:00:00+08:00'
+                items:
+                  - serviceId: S-001
+                    modelId: M-001
+                    modelName: 示例对话模型
+                    version: v1.0
+                    category: 通用语言模型
+                    environment: 生产
+                    serviceStatus: 运行中
+                    canApply: true
+                    parameterSize: 14B
+                    applicationNote: 优先受理法务部门申请，其他部门请写明用途。
+                  - serviceId: S-002
+                    modelId: M-002
+                    modelName: 示例向量模型
+                    version: v2.0
+                    category: 向量模型
+                    environment: 测试
+                    serviceStatus: 已停止
+                    canApply: false
+                    unavailableReason: 服务维护中
+        default: {$ref: '#/components/responses/Failure'}
+  /access-requests:
+    post:
+      operationId: createAccessRequest
+      summary: 提交一张模型申请单
+      description: 需要 requests.write 和有效申请人身份。整单校验，提交成功不产生授权。
+      security:
+        - systemToken: []
+          userAssertion: []
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody: {$ref: '#/components/requestBodies/Application'}
+      responses:
+        '201': {$ref: '#/components/responses/Submitted'}
+        '200': {$ref: '#/components/responses/Replay'}
+        default: {$ref: '#/components/responses/Failure'}
+  /access-requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Identifier'}
+    get:
+      operationId: getAccessRequest
+      summary: 按申请单号查询本系统的办理进度
+      description: 需要 requests.read。接入系统后台可定期查询，向个人展示时校验本人权限。
+      responses:
+        '200':
+          description: 返回最新人工处理结果，不返回个人信息、凭证和调用地址
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Progress'}
+              examples:
+                supplement:
+                  value:
+                    requestId: REQ-001
+                    status: 退回补充
+                    message: 请核实出口 IP。
+                    updatedAt: '2027-01-06T09:20:00+08:00'
+                closed:
+                  value:
+                    requestId: REQ-001
+                    status: 已办结
+                    updatedAt: '2027-01-06T10:00:00+08:00'
+                    result:
+                      appId: APP-001
+                      serviceIds: [S-001]
+        default: {$ref: '#/components/responses/Failure'}
+    put:
+      operationId: supplementAccessRequest
+      summary: 原申请人补充并重新提交整单
+      description: 需要 requests.write 和申请人身份，仅退回补充时允许。保留单号和历史记录。
+      security:
+        - systemToken: []
+          userAssertion: []
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody: {$ref: '#/components/requestBodies/Application'}
+      responses:
+        '200': {$ref: '#/components/responses/Resubmitted'}
+        default: {$ref: '#/components/responses/Failure'}
+  /applications/{appId}/grants:
+    parameters:
+      - {$ref: '#/components/parameters/AppId'}
+    get:
+      operationId: getGrants
+      summary: 获取本系统指定应用的当前授权和可用地址
+      description: 需要 grants.read 和已复核的应用归属。查真实授权，不查单据。
+      responses:
+        '200':
+          description: 完整授权快照，授权解除后不再返回对应服务
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Grants'}
+              example:
+                appId: APP-001
+                applicationName: 示例问答助手
+                status: 已接入
+                expiresAt: '2027-06-30T23:59:59+08:00'
+                updatedAt: '2027-01-06T09:58:00+08:00'
+                services:
+                  - serviceId: S-001
+                    modelName: 示例对话模型
+                    version: v1.0
+                    serviceStatus: 运行中
+                    canCall: true
+                    endpoints: [/v1/chat/completions]
+                    model: demo-chat
+        default: {$ref: '#/components/responses/Failure'}
+  /applications/{appId}/credentials/claim:
+    parameters:
+      - {$ref: '#/components/parameters/AppId'}
+    post:
+      operationId: claimCredential
+      summary: 受控读取本应用的当前 AppCode
+      description: 需要 credentials.claim 和可信系统归属。只允许获准的后端按需读取，不可用于轮询。无可调用服务时拒绝。不会重新签发或轮换。
+      responses:
+        '200':
+          description: 仅安全链路交付给获准系统，禁止记录、缓存及前端转发
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Credential'}
+              example: {appId: APP-001, appCode: '<仅示意，非真实凭证>'}
+        default: {$ref: '#/components/responses/Failure'}
+components:
+  securitySchemes:
+    systemToken:
+      type: http
+      scheme: bearer
+      description: 接入系统从统一认证获取的短期系统令牌。由网关验证并解析 systemId 和接口权限。建议结合客户端证书校验调用方。
+    userAssertion:
+      type: apiKey
+      in: header
+      name: X-User-Assertion
+      description: 建议名称。统一认证签发的短期人员身份断言，须核验签发方、受众、来源系统、有效期和完整性，不接受自报身份。
+  parameters:
+    AppId:
+      name: appId
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/AppId'}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 每次新提交或新补交使用独立流水号。同一操作超时重试沿用原值。
+      schema: {type: string, pattern: '^[A-Za-z0-9._-]{1,64}$'}
+      example: demo-order-001
+  requestBodies:
+    Application:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Application'}
+          example:
+            applicationName: 示例问答助手
+            serviceIds: [S-001]
+            environment: 生产
+            expiresOn: '2027-06-30'
+            ipWhitelist: [192.0.2.8, '2001:db8::/64']
+            purpose: 为法务人员提供合同条款问答
+            estimatedDailyCalls: 500
+  responses:
+    Submitted:
+      description: 创建成功，持久化保存返回的申请单号
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Progress'}
+          example: {requestId: REQ-001, status: 待处理, updatedAt: '2027-01-06T09:05:00+08:00'}
+    Replay:
+      description: 相同提交已受理，返回原单当前进度
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Progress'}
+    Resubmitted:
+      description: 重新进入待处理，幂等重试返回原单当前进度
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Progress'}
+          example: {requestId: REQ-001, status: 待处理, updatedAt: '2027-01-06T09:25:00+08:00'}
+    Failure:
+      description: 400 请求格式，401 身份无效，403 权限不足，404 资源不可见，409 状态或幂等冲突，422 业务校验，429 限流，503 暂时不可用。
+      headers:
+        Retry-After:
+          description: 429 或 503 时建议等待秒数
+          schema: {type: integer, minimum: 1}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: INVALID_FIELD, field: ipWhitelist, message: 请填写出口 IP 或网段。, traceId: demo-trace}
+  schemas:
+    Identifier: {type: string, minLength: 1}
+    AppId: {type: string, pattern: '^[A-Za-z0-9._-]{1,64}$'}
+    ServiceIds:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items: {$ref: '#/components/schemas/Identifier'}
+    Environment: {type: string, enum: [生产, 测试]}
+    ServiceStatus: {type: string, enum: [启动中, 部分运行中, 运行中, 停止中, 已停止, 重试中, 更新中, 未知]}
+    Values:
+      type: array
+      uniqueItems: true
+      items: {type: string, minLength: 1}
+    Catalog:
+      type: object
+      additionalProperties: false
+      required: [snapshotAt, items]
+      properties:
+        snapshotAt: {type: string, format: date-time}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ModelService'}
+    ModelService:
+      type: object
+      additionalProperties: false
+      required: [serviceId, modelId, modelName, version, category, environment, serviceStatus, canApply]
+      properties:
+        serviceId: {$ref: '#/components/schemas/Identifier'}
+        modelId: {$ref: '#/components/schemas/Identifier'}
+        modelName: {type: string, minLength: 1}
+        version: {type: string, minLength: 1}
+        category: {type: string, minLength: 1}
+        environment: {$ref: '#/components/schemas/Environment'}
+        serviceStatus: {$ref: '#/components/schemas/ServiceStatus'}
+        canApply: {type: boolean}
+        unavailableReason: {type: string, minLength: 1}
+        serviceLabel: {type: string, minLength: 1, maxLength: 40}
+        summary: {type: string, minLength: 1, maxLength: 300}
+        applicationNote: {type: string, minLength: 1, maxLength: 300}
+        parameterSize: {type: string, minLength: 1, maxLength: 40}
+        tags: {$ref: '#/components/schemas/Values'}
+        capabilities: {$ref: '#/components/schemas/Values'}
+        inputModalities: {$ref: '#/components/schemas/Values'}
+        outputModalities: {$ref: '#/components/schemas/Values'}
+        contextWindowTokens: {type: integer, minimum: 1}
+        maxInputTokens: {type: integer, minimum: 1}
+        maxOutputTokens: {type: integer, minimum: 1}
+        supportsStreaming: {type: boolean}
+        supportsTools: {type: boolean}
+        supportsStructuredOutput: {type: boolean}
+        supportsReasoning: {type: boolean}
+        supportedParameters: {$ref: '#/components/schemas/Values'}
+        embeddingDimensions: {type: integer, minimum: 1}
+        maxDocuments: {type: integer, minimum: 1}
+        provider: {type: string, minLength: 1}
+        documentationUrl: {type: string, format: uri, pattern: '^https://'}
+      if: {properties: {canApply: {const: false}}}
+      then: {required: [unavailableReason]}
+      else:
+        properties: {serviceStatus: {const: 运行中}}
+        not: {required: [unavailableReason]}
+    Application:
+      type: object
+      additionalProperties: false
+      required: [applicationName, serviceIds, environment, expiresOn, ipWhitelist, purpose]
+      properties:
+        applicationName: {type: string, pattern: '^(?=.*[^ ])[A-Za-z0-9_\u4e00-\u9fff -]{1,30}$'}
+        existingAppId: {$ref: '#/components/schemas/AppId'}
+        serviceIds: {$ref: '#/components/schemas/ServiceIds'}
+        environment: {$ref: '#/components/schemas/Environment'}
+        expiresOn: {type: string, format: date, description: 北京时间今天或之后，含当日}
+        ipWhitelist:
+          type: array
+          description: 出口 IPv4、IPv6 或 CIDR。禁止 /0，调用方去重后提交，服务端复核。
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: {type: string, minLength: 1, pattern: '^[0-9a-fA-F.:]+(/[1-9][0-9]{0,2})?$'}
+        purpose: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        estimatedDailyCalls: {type: integer, minimum: 1, maximum: 9007199254740991}
+    Progress:
+      type: object
+      additionalProperties: false
+      required: [requestId, status, updatedAt]
+      properties:
+        requestId: {$ref: '#/components/schemas/Identifier'}
+        status: {type: string, enum: [待处理, 处理中, 退回补充, 已拒绝, 已办结]}
+        updatedAt: {type: string, format: date-time}
+        message: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        result:
+          type: object
+          additionalProperties: false
+          required: [appId, serviceIds]
+          properties:
+            appId: {$ref: '#/components/schemas/AppId'}
+            serviceIds: {$ref: '#/components/schemas/ServiceIds'}
+      allOf:
+        - if: {properties: {status: {enum: [退回补充, 已拒绝]}}}
+          then: {required: [message]}
+        - if: {properties: {status: {const: 已办结}}}
+          then: {required: [result]}
+          else: {not: {required: [result]}}
+    Grants:
+      type: object
+      additionalProperties: false
+      required: [appId, applicationName, status, expiresAt, services, updatedAt]
+      properties:
+        appId: {$ref: '#/components/schemas/AppId'}
+        applicationName: {type: string, minLength: 1}
+        status: {type: string, enum: [已接入, 已停用, 待接入授权]}
+        disabledReason: {type: string, minLength: 1}
+        expiresAt: {type: [string, 'null'], format: date-time, description: null 表示不限期}
+        updatedAt: {type: string, format: date-time}
+        services:
+          type: array
+          items: {$ref: '#/components/schemas/GrantService'}
+      if: {properties: {status: {const: 已接入}}}
+      then:
+        properties: {services: {minItems: 1}}
+      else:
+        properties:
+          services:
+            items:
+              properties: {canCall: {const: false}}
+    GrantService:
+      type: object
+      additionalProperties: false
+      required: [serviceId, modelName, version, serviceStatus, canCall]
+      properties:
+        serviceId: {$ref: '#/components/schemas/Identifier'}
+        modelName: {type: string, minLength: 1}
+        version: {type: string, minLength: 1}
+        serviceStatus: {$ref: '#/components/schemas/ServiceStatus'}
+        canCall: {type: boolean}
+        unavailableReason: {type: string, minLength: 1}
+        endpoints:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, pattern: '^(https://[^/@?#\\\s]+(/[^?#\\\s]*)?|/(?!/)[^?#\\\s]+)$'}
+        model: {type: string, minLength: 1, description: 推理请求需要的模型标识，按服务真实配置返回}
+      if: {properties: {canCall: {const: true}}}
+      then:
+        properties: {serviceStatus: {const: 运行中}}
+        required: [endpoints]
+        not: {required: [unavailableReason]}
+      else:
+        required: [unavailableReason]
+        not: {required: [endpoints]}
+    Credential:
+      type: object
+      additionalProperties: false
+      required: [appId, appCode]
+      properties:
+        appId: {$ref: '#/components/schemas/AppId'}
+        appCode: {type: string, minLength: 1}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, traceId]
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+        traceId: {type: string, minLength: 1}
+        field: {type: string, minLength: 1}
